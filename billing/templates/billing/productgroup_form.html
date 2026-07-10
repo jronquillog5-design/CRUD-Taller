@@ -1,0 +1,87 @@
+{% extends 'billing/base.html' %}
+{% block title %}Grupo de Productos{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8">
+    <div class="card shadow-lg border-0" style="border-radius:16px; overflow:hidden;">
+
+      <!-- Header -->
+      <div class="card-header text-white d-flex justify-content-between align-items-center py-3"
+        style="background: linear-gradient(135deg, #4f8ef7, #3a5bd9);">
+        <div class="d-flex align-items-center gap-3">
+          <div class="bg-white bg-opacity-25 rounded p-2">📦</div>
+          <div>
+            <h5 class="mb-0 fw-bold">Grupo de Productos</h5>
+            <small class="opacity-75">Crear o editar un grupo</small>
+          </div>
+        </div>
+        <div class="bg-white bg-opacity-25 rounded-circle p-2">🗂️</div>
+      </div>
+
+      <div class="card-body p-4" style="background:#f8faff;">
+        <form method="post">
+          {% csrf_token %}
+          <div class="row g-3">
+
+            <!-- Nombre -->
+            <div class="col-12">
+              <label class="fw-bold mb-1">{{ form.name.label }}</label>
+              <div class="input-group">
+                <span class="input-group-text"
+                  style="border-radius:10px 0 0 10px; background:#eef3ff; border:1px solid #dde3f0;">📦</span>
+                <input type="text" name="name" id="id_name"
+                  value="{{ form.name.value|default:'' }}"
+                  class="form-control" placeholder="Nombre del grupo"
+                  style="border-radius:0 10px 10px 0; border:1px solid #dde3f0;">
+              </div>
+              {% for error in form.name.errors %}
+              <div class="text-danger small">{{ error }}</div>
+              {% endfor %}
+            </div>
+
+            <!-- Estado -->
+            <div class="col-12">
+              <div class="card border-0 shadow-sm p-3 d-flex flex-row align-items-center justify-content-between"
+                style="border-radius:12px; background:#f0f4ff;">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center"
+                    style="width:32px; height:32px;">✓</div>
+                  <div>
+                    <div class="fw-bold">Grupo activo</div>
+                    <small class="text-muted">El grupo estará disponible en el sistema</small>
+                  </div>
+                </div>
+                <div class="form-check form-switch mb-0">
+                  {{ form.is_active }}
+                </div>
+              </div>
+              {% for error in form.is_active.errors %}
+              <div class="text-danger small">{{ error }}</div>
+              {% endfor %}
+            </div>
+
+          </div>
+
+          <!-- Botones -->
+          <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary px-4"
+              style="border-radius:10px; background: linear-gradient(135deg, #4f8ef7, #3a5bd9); border:none;">
+              🗂️ Guardar grupo
+            </button>
+            <a href="{% url 'billing:productgroup_list' %}" class="btn btn-outline-secondary px-4"
+              style="border-radius:10px;">
+              ✕ Cancelar
+            </a>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  #id_is_active { font-size: 1.5rem; }
+</style>
+
+{% endblock %}

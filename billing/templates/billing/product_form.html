@@ -1,0 +1,235 @@
+{% extends 'billing/base.html' %}
+{% load static %}
+{% block title %}Producto{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-10">
+    <div class="card shadow-lg border-0" style="border-radius:16px; overflow:hidden;">
+
+      <!-- Header -->
+      <div class="card-header text-white d-flex justify-content-between align-items-center py-3"
+        style="background: linear-gradient(135deg, #4f8ef7, #3a5bd9);">
+        <div class="d-flex align-items-center gap-3">
+          <div class="bg-white bg-opacity-25 rounded p-2">🗂️</div>
+          <div>
+            <h5 class="mb-0 fw-bold">Producto</h5>
+            <small class="opacity-75">Crear o editar un producto</small>
+          </div>
+        </div>
+        <div class="bg-white bg-opacity-25 rounded-circle p-2">📦</div>
+      </div>
+
+      <div class="card-body p-4" style="background:#f8faff;">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          {{ form.photo }}
+          <div class="row g-4">
+
+            <!-- Columna izquierda -->
+            <div class="col-md-4">
+
+              <!-- Foto clickeable -->
+              <div class="card border-0 shadow-sm mb-3" style="border-radius:12px; overflow:hidden;">
+                <div class="p-3 text-center position-relative"
+                  style="background:#eef3ff; min-height:220px; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; border: 2px dashed #4f8ef7; border-radius:12px;"
+                  onclick="document.getElementById('id_photo').click()">
+                  <span class="text-primary fs-3 mb-2">＋</span>
+                  <img id="photo-preview"
+                    src="{% if form.instance.photo %}{{ form.instance.photo.url }}{% else %}{% static 'billing/img/no-photo.png' %}{% endif %}"
+                    class="img-fluid" style="max-height:160px; object-fit:contain;">
+                  <span class="text-primary fs-3 position-absolute" style="bottom:10px; right:10px;">＋</span>
+                </div>
+                <div class="text-center py-2">
+                  <button type="button" class="btn btn-outline-primary btn-sm"
+                    onclick="document.getElementById('id_photo').click()">
+                    📷 Cambiar foto
+                  </button>
+                  <p class="text-muted small mt-1 mb-0">Clic en la imagen para cambiar</p>
+                </div>
+              </div>
+
+              <!-- Balance -->
+              <div class="card border-0 shadow-sm mb-3" style="border-radius:12px; background:#eef3ff;">
+                <div class="card-body d-flex align-items-center gap-3 py-3">
+                  <div class="rounded-circle bg-primary bg-opacity-10 p-2 text-primary fs-4">$</div>
+                  <div>
+                    <small class="text-muted">Balance disponible</small>
+                    <div class="fw-bold fs-4 text-primary" id="balance-display">$0.00</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Descripción -->
+              <div>
+                <label class="fw-bold mb-1">Descripción</label>
+                <textarea name="description" id="id_description" class="form-control"
+                  style="border-radius:10px; border:1px solid #dde3f0;"
+                  placeholder="Escribe una descripción del producto..." rows="4"
+                  maxlength="500">{{ form.description.value|default:'' }}</textarea>
+                <div class="text-end text-muted small mt-1"><span id="desc-count">0</span> / 500</div>
+                {% for error in form.description.errors %}
+                <div class="text-danger small">{{ error }}</div>
+                {% endfor %}
+              </div>
+
+            </div>
+
+            <!-- Columna derecha -->
+            <div class="col-md-8">
+              <div class="row g-3">
+
+                <!-- Nombre -->
+                <div class="col-12">
+                  <label class="fw-bold mb-1">Nombre del producto</label>
+                  <input type="text" name="name" id="id_name"
+                    value="{{ form.name.value|default:'' }}"
+                    class="form-control" style="border-radius:10px; border:1px solid #dde3f0;"
+                    placeholder="Ej. Leche Entera 1L">
+                  {% for error in form.name.errors %}
+                  <div class="text-danger small">{{ error }}</div>
+                  {% endfor %}
+                </div>
+
+                <!-- Marca y Grupo -->
+                <div class="col-md-6">
+                  <label class="fw-bold mb-1">Marca</label>
+                  <div class="input-group">
+                    <span class="input-group-text" style="border-radius:10px 0 0 10px; background:#eef3ff;">🏷️</span>
+                    {{ form.brand }}
+                  </div>
+                  {% for error in form.brand.errors %}
+                  <div class="text-danger small">{{ error }}</div>
+                  {% endfor %}
+                </div>
+
+                <div class="col-md-6">
+                  <label class="fw-bold mb-1">Grupo</label>
+                  <div class="input-group">
+                    <span class="input-group-text" style="border-radius:10px 0 0 10px; background:#eef3ff;">🏷️</span>
+                    {{ form.group }}
+                  </div>
+                  {% for error in form.group.errors %}
+                  <div class="text-danger small">{{ error }}</div>
+                  {% endfor %}
+                </div>
+
+                <!-- Precio y Stock -->
+                <div class="col-md-6">
+                  <label class="fw-bold mb-1">Precio unitario</label>
+                  <div class="input-group">
+                    <span class="input-group-text" style="border-radius:10px 0 0 10px; background:#eef3ff;">$</span>
+                    <input type="number" name="unit_price" id="id_unit_price"
+                      value="{{ form.unit_price.value|default:'0.00' }}"
+                      step="0.01" class="form-control" placeholder="0.00"
+                      style="border-radius:0 10px 10px 0; border:1px solid #dde3f0;">
+                  </div>
+                  {% for error in form.unit_price.errors %}
+                  <div class="text-danger small">{{ error }}</div>
+                  {% endfor %}
+                </div>
+
+                <div class="col-md-6">
+                  <label class="fw-bold mb-1">Stock</label>
+                  <div class="input-group">
+                    <span class="input-group-text" style="border-radius:10px 0 0 10px; background:#eef3ff;">📦</span>
+                    <input type="number" name="stock" id="id_stock"
+                      value="{{ form.stock.value|default:'0' }}"
+                      class="form-control" placeholder="0"
+                      style="border-radius:0 10px 10px 0; border:1px solid #dde3f0;">
+                  </div>
+                  {% for error in form.stock.errors %}
+                  <div class="text-danger small">{{ error }}</div>
+                  {% endfor %}
+                </div>
+
+                <!-- Proveedores -->
+                <div class="col-12">
+                  <label class="fw-bold mb-1">Proveedores</label>
+                  {{ form.suppliers }}
+                  <small class="text-muted">Mantén presionada Ctrl (Cmd en Mac) para seleccionar múltiples proveedores.</small>
+                  {% for error in form.suppliers.errors %}
+                  <div class="text-danger small">{{ error }}</div>
+                  {% endfor %}
+                </div>
+
+                <!-- Estado -->
+                <div class="col-12">
+                  <label class="fw-bold mb-1">Estado</label>
+                  <div class="card border-0 shadow-sm p-3 d-flex flex-row align-items-center justify-content-between"
+                    style="border-radius:12px; background:#f0f4ff;">
+                    <div class="d-flex align-items-center gap-3">
+                      <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center"
+                        style="width:32px; height:32px;">✓</div>
+                      <div>
+                        <div class="fw-bold">Producto activo</div>
+                        <small class="text-muted">El producto estará disponible para la venta</small>
+                      </div>
+                    </div>
+                    <div class="form-check form-switch mb-0">
+                      {{ form.is_active }}
+                    </div>
+                  </div>
+                  {% for error in form.is_active.errors %}
+                  <div class="text-danger small">{{ error }}</div>
+                  {% endfor %}
+                </div>
+
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Botones -->
+          <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary px-4"
+              style="border-radius:10px; background: linear-gradient(135deg, #4f8ef7, #3a5bd9); border:none;">
+              🗂️ Guardar producto
+            </button>
+            <a href="{% url 'billing:product_list' %}" class="btn btn-outline-secondary px-4"
+              style="border-radius:10px;">
+              ✕ Cancelar
+            </a>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  #id_photo { display: none; }
+  #id_brand, #id_group { border-radius: 0 10px 10px 0; border: 1px solid #dde3f0; width:100%; padding: 0.375rem 0.75rem; }
+  #id_suppliers { width:100%; border-radius:10px; border:1px solid #dde3f0; padding:0.375rem; min-height:130px; }
+  #id_is_active { font-size: 1.5rem; }
+  #id_description { resize: vertical; }
+</style>
+
+<script>
+  // Preview foto
+  document.getElementById('id_photo').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = ev => document.getElementById('photo-preview').src = ev.target.result;
+      reader.readAsDataURL(file);
+    }
+  });
+
+  // Balance en tiempo real
+  function updateBalance() {
+    const price = parseFloat(document.getElementById('id_unit_price').value) || 0;
+    const stock = parseInt(document.getElementById('id_stock').value) || 0;
+    document.getElementById('balance-display').textContent = '$' + (price * stock).toFixed(2);
+  }
+  document.getElementById('id_unit_price').addEventListener('input', updateBalance);
+  document.getElementById('id_stock').addEventListener('input', updateBalance);
+  updateBalance();
+
+  // Contador descripción
+  const desc = document.getElementById('id_description');
+  const counter = document.getElementById('desc-count');
+  desc.addEventListener('input', () => counter.textContent = desc.value.length);
+  counter.textContent = desc.value.length;
+</script>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends 'billing/base.html' %}
+{% block title %}{% if object %}Editar Permiso{% else %}Nuevo Permiso{% endif %}{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-4">
+  <div style="width:44px;height:44px;background:#eff6ff;border-radius:12px;
+              display:flex;align-items:center;justify-content:center;color:#2563eb;font-size:1.2rem;">
+    <i class="bi bi-key"></i>
+  </div>
+  <div>
+    <h2 class="mb-0 fw-bold" style="font-size:1.4rem;">{% if object %}Editar Permiso{% else %}Nuevo Permiso{% endif %}</h2>
+    <p class="mb-0 text-muted" style="font-size:.82rem;">Permiso técnico asociado a un modelo del sistema</p>
+  </div>
+  <a href="{% url 'security:permission_list' %}" class="btn btn-outline-secondary btn-sm ms-auto">
+    <i class="bi bi-arrow-left"></i> Volver
+  </a>
+</div>
+<div class="card shadow-sm">
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+      <div class="mb-3">
+        <label class="form-label fw-semibold">{{ field.label }}</label>
+        <input type="text" name="{{ field.html_name }}"
+               class="form-control {% if field.errors %}is-invalid{% endif %}"
+               value="{{ field.value|default:'' }}">
+        {% for error in field.errors %}
+        <div class="invalid-feedback">{{ error }}</div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Guardar</button>
+        <a href="{% url 'security:permission_list' %}" class="btn btn-secondary">Cancelar</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

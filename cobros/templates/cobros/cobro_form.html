@@ -1,0 +1,118 @@
+{% extends 'billing/base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8">
+    <div class="card shadow-lg border-0" style="border-radius:16px; overflow:hidden;">
+
+      <!-- Header -->
+      <div class="card-header text-white d-flex justify-content-between align-items-center py-3"
+        style="background: linear-gradient(135deg, #4f8ef7, #3a5bd9);">
+        <div class="d-flex align-items-center gap-3">
+          <div class="bg-white bg-opacity-25 rounded p-2">💵</div>
+          <div>
+            <h5 class="mb-0 fw-bold">{{ title }}</h5>
+            <small class="opacity-75">Factura #{{ factura.id }} — {{ factura.customer }}</small>
+          </div>
+        </div>
+        <div class="bg-white bg-opacity-25 rounded-circle p-2">💰</div>
+      </div>
+
+      <div class="card-body p-4" style="background:#f8faff;">
+
+        <!-- Resumen de la factura -->
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            <div class="card border-0 shadow-sm p-3 text-center" style="border-radius:12px; background:#f0f4ff;">
+              <small class="text-muted">Total Factura</small>
+              <div class="fw-bold fs-5">${{ factura.total }}</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card border-0 shadow-sm p-3 text-center" style="border-radius:12px; background:#fff7ed;">
+              <small class="text-muted">Saldo Pendiente</small>
+              <div class="fw-bold fs-5 text-danger">${{ factura.saldo }}</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card border-0 shadow-sm p-3 text-center" style="border-radius:12px; background:#f0fdf4;">
+              <small class="text-muted">Estado</small>
+              <div class="fw-bold fs-5">
+                {% if factura.estado == 'PAGADA' %}
+                <span class="badge bg-success">PAGADA</span>
+                {% else %}
+                <span class="badge bg-warning text-dark">PENDIENTE</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger d-flex align-items-center gap-2 mb-3" style="border-radius:10px;">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <div>{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>
+        </div>
+        {% endif %}
+
+        <form method="post">
+          {% csrf_token %}
+          <div class="row g-3">
+
+            <!-- Fecha -->
+            <div class="col-md-6">
+              <label class="fw-bold mb-1">{{ form.fecha.label }}</label>
+              <div class="input-group">
+                <span class="input-group-text" style="border-radius:10px 0 0 10px; background:#eef3ff; border:1px solid #dde3f0;">📅</span>
+                {{ form.fecha }}
+              </div>
+              {% for error in form.fecha.errors %}
+              <div class="text-danger small">{{ error }}</div>
+              {% endfor %}
+            </div>
+
+            <!-- Valor -->
+            <div class="col-md-6">
+              <label class="fw-bold mb-1">{{ form.valor.label }}</label>
+              <div class="input-group">
+                <span class="input-group-text" style="border-radius:10px 0 0 10px; background:#eef3ff; border:1px solid #dde3f0;">$</span>
+                {{ form.valor }}
+              </div>
+              {% for error in form.valor.errors %}
+              <div class="text-danger small">{{ error }}</div>
+              {% endfor %}
+            </div>
+
+            <!-- Observación -->
+            <div class="col-12">
+              <label class="fw-bold mb-1">{{ form.observacion.label }}</label>
+              <div class="input-group">
+                <span class="input-group-text align-items-start pt-2"
+                  style="border-radius:10px 0 0 10px; background:#eef3ff; border:1px solid #dde3f0;">📝</span>
+                {{ form.observacion }}
+              </div>
+              {% for error in form.observacion.errors %}
+              <div class="text-danger small">{{ error }}</div>
+              {% endfor %}
+            </div>
+
+          </div>
+
+          <!-- Botones -->
+          <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary px-4"
+              style="border-radius:10px; background: linear-gradient(135deg, #4f8ef7, #3a5bd9); border:none;">
+              💵 Guardar pago
+            </button>
+            <a href="{% url 'cobros:cobro_historial' factura.pk %}" class="btn btn-outline-secondary px-4"
+              style="border-radius:10px;">
+              ✕ Cancelar
+            </a>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

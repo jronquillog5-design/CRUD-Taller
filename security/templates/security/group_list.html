@@ -1,0 +1,49 @@
+{% extends 'billing/base.html' %}
+{% block title %}Roles{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+  <div class="d-flex align-items-center gap-3">
+    <div style="width:44px;height:44px;background:#eff6ff;border-radius:12px;
+                display:flex;align-items:center;justify-content:center;color:#2563eb;font-size:1.2rem;">
+      <i class="bi bi-person-badge"></i>
+    </div>
+    <div>
+      <h2 class="mb-0 fw-bold" style="font-size:1.4rem;">Roles
+        <span class="badge bg-primary ms-1" style="font-size:.7rem;">{{ groups|length }}</span>
+      </h2>
+      <p class="mb-0 text-muted" style="font-size:.82rem;">Roles de acceso definidos en el sistema</p>
+    </div>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{% url 'security:group_create' %}" class="btn btn-primary btn-sm">
+      <i class="bi bi-plus-lg"></i> Nuevo Rol
+    </a>
+    <a href="{% url 'security:permission_matrix' %}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-grid-3x3-gap"></i> Ver Matriz de Permisos
+    </a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Nombre del Rol</th>
+          <th>Nro. Permisos</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for g in groups %}
+        <tr>
+          <td>{{ g.name }}</td>
+          <td><span class="badge bg-info text-dark">{{ g.permissions.count }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="2" class="text-center">No hay roles registrados.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

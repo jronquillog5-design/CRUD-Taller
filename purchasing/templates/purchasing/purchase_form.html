@@ -1,0 +1,367 @@
+{% extends 'billing/base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+
+<!-- Page heading -->
+<div class="d-flex align-items-center gap-3 mb-4">
+  <div style="width:44px;height:44px;background:#f0fdf4;border-radius:12px;
+              display:flex;align-items:center;justify-content:center;color:#16a34a;font-size:1.2rem;">
+    <i class="bi bi-cart3"></i>
+  </div>
+  <div>
+    <h2 class="mb-0 fw-bold" style="font-size:1.4rem;">{{ title }}</h2>
+    <p class="mb-0 text-muted" style="font-size:.82rem;">Registra una nueva compra a proveedor</p>
+  </div>
+  <a href="{% url 'purchasing:purchase_list' %}" class="btn btn-outline-secondary btn-sm ms-auto">
+    <i class="bi bi-arrow-left"></i> Volver
+  </a>
+</div>
+
+<form method="post" id="purchase-form">
+{% csrf_token %}
+
+<div class="row g-4 align-items-start">
+
+  <!-- ═══ Columna izquierda ═══ -->
+  <div class="col-lg-8">
+
+    <!-- Proveedor y Documento -->
+    <div class="card mb-3">
+      <div class="card-body p-4">
+        <h6 class="fw-bold mb-3 d-flex align-items-center gap-2" style="color:#1e293b;">
+          <i class="bi bi-building text-success"></i> Información del Proveedor
+        </h6>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">Proveedor <span class="text-danger">*</span></label>
+            <select name="supplier" id="id_supplier" class="form-select" onchange="fillDocumentNumber()">
+              <option value="">— Seleccionar proveedor —</option>
+              {% for s in suppliers %}
+              <option value="{{ s.id }}" data-nextdoc="{{ s.next_doc }}"
+                {% if form.supplier.value|stringformat:"s" == s.id|stringformat:"s" %}selected{% endif %}>
+                {{ s.name }}
+              </option>
+              {% endfor %}
+            </select>
+            {% for error in form.supplier.errors %}
+            <div class="text-danger small mt-1"><i class="bi bi-exclamation-circle"></i> {{ error }}</div>
+            {% endfor %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Nro. Factura del Proveedor</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-hash"></i></span>
+              <input type="text" name="document_number" id="id_document_number"
+                class="form-control" readonly
+                value="{{ form.document_number.value|default:'' }}"
+                style="background:#f8fafc;font-weight:600;">
+            </div>
+            <div class="form-text">Se genera automáticamente según el proveedor</div>
+            {% for error in form.document_number.errors %}
+            <div class="text-danger small mt-1"><i class="bi bi-exclamation-circle"></i> {{ error }}</div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detalle de productos -->
+    <div class="card mb-3">
+      <div class="card-body p-0">
+        <div class="d-flex align-items-center justify-content-between p-4 pb-3">
+          <h6 class="fw-bold mb-0 d-flex align-items-center gap-2" style="color:#1e293b;">
+            <i class="bi bi-list-ul text-success"></i> Detalle de Compra
+          </h6>
+          <button type="button" class="btn btn-success btn-sm" onclick="addRow()">
+            <i class="bi bi-plus-lg"></i> Agregar producto
+          </button>
+        </div>
+
+        {{ formset.management_form }}
+
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th style="width:120px;">Cantidad</th>
+                <th style="width:150px;">Costo Unit.</th>
+                <th style="width:130px;">PVP</th>
+                <th style="width:130px;">Subtotal</th>
+                <th style="width:60px;" class="text-center"></th>
+              </tr>
+            </thead>
+            <tbody id="detail-body">
+              {% for detail_form in formset %}
+              <tr class="detail-row">
+                <td>
+                  <select name="{{ detail_form.product.html_name }}" class="form-select form-select-sm product-select">
+                    <option value="">— Seleccionar —</option>
+                    {% for product in products %}
+                    <option value="{{ product.id }}"
+                      data-price="{{ product.unit_price|stringformat:'.2f' }}"
+                      {% if detail_form.product.value|stringformat:"s" == product.id|stringformat:"s" %}selected{% endif %}>
+                      {{ product.name }}
+                    </option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td>
+                  <input type="number" name="{{ detail_form.quantity.html_name }}"
+                    value="{{ detail_form.quantity.value|default:'1' }}"
+                    class="form-control form-control-sm qty-input" min="1">
+                </td>
+                <td>
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text">$</span>
+                    <input type="number" name="{{ detail_form.unit_cost.html_name }}"
+                      id="{{ detail_form.unit_cost.auto_id }}"
+                      value="{{ detail_form.unit_cost.value|default:'' }}"
+                      class="form-control cost-input" step="0.01" min="0">
+                  </div>
+                </td>
+                <td>
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text">$</span>
+                    <input type="text" class="form-control pvp-display" readonly tabindex="-1"
+                      value="0.00" style="background:#f8fafc;color:#64748b;">
+                  </div>
+                </td>
+                <td>
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text">$</span>
+                    <input type="text" class="form-control subtotal-input" readonly
+                      value="0.00" style="background:#f0fdf4;font-weight:600;color:#16a34a;">
+                  </div>
+                </td>
+                <td class="text-center">
+                  <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)" title="Quitar">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                  {% if detail_form.instance.pk %}{{ detail_form.DELETE }}{% endif %}
+                  {{ detail_form.id }}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /col-lg-8 -->
+
+  <!-- ═══ Columna derecha: Resumen ═══ -->
+  <div class="col-lg-4">
+    <div style="position:sticky;top:80px;">
+
+      <!-- Select oculto para JS -->
+      <select id="product-options-source" style="display:none;">
+        <option value="">---------</option>
+        {% for product in products %}
+        <option value="{{ product.id }}" data-price="{{ product.unit_price|stringformat:'.2f' }}">
+          {{ product.name }}
+        </option>
+        {% endfor %}
+      </select>
+
+      <!-- Resumen de totales -->
+      <div class="card mb-3">
+        <div class="card-body p-4">
+          <h6 class="fw-bold mb-3 d-flex align-items-center gap-2" style="color:#1e293b;">
+            <i class="bi bi-calculator text-success"></i> Resumen de Compra
+          </h6>
+
+          <div class="d-flex justify-content-between align-items-center py-2"
+               style="border-bottom:1px solid #f1f5f9;">
+            <span style="color:#64748b;font-size:.9rem;">Subtotal</span>
+            <span class="fw-semibold" id="summary-subtotal">$0.00</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center py-2"
+               style="border-bottom:1px solid #f1f5f9;">
+            <span style="color:#64748b;font-size:.9rem;">IVA (15%)</span>
+            <span class="fw-semibold" id="summary-tax">$0.00</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center pt-3 mt-1">
+            <span class="fw-bold" style="font-size:1rem;color:#1e293b;">TOTAL</span>
+            <span class="fw-bold" style="font-size:1.5rem;color:#16a34a;" id="summary-total">$0.00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Info del documento -->
+      <div class="card mb-3" style="border:1px dashed #e2e8f0;">
+        <div class="card-body p-3">
+          <div class="d-flex align-items-center gap-2 text-muted" style="font-size:.82rem;">
+            <i class="bi bi-info-circle text-primary"></i>
+            <span>El costo unitario se sugiere según el producto, pero puedes editarlo manualmente para esta compra. La columna PVP solo muestra el precio de venta al público registrado, como referencia; el cálculo usa siempre cantidad × costo unitario.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botones de acción -->
+      <div class="d-grid gap-2">
+        <button type="submit" class="btn btn-success">
+          <i class="bi bi-cart-check"></i> Registrar Compra
+        </button>
+        <a href="{% url 'purchasing:purchase_list' %}" class="btn btn-outline-secondary">
+          Cancelar
+        </a>
+      </div>
+
+    </div>
+  </div><!-- /col-lg-4 -->
+
+</div><!-- /row -->
+</form>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.detail-row').forEach(row => initRow(row));
+  fillDocumentNumber();
+  updateSummary();
+});
+
+function getNumber(str) {
+  return parseFloat((str || '0').replace(',', '.')) || 0;
+}
+
+function fillDocumentNumber() {
+  const supplierSelect = document.getElementById('id_supplier');
+  const docInput = document.getElementById('id_document_number');
+  const selected = supplierSelect.options[supplierSelect.selectedIndex];
+  docInput.value = selected && selected.dataset.nextdoc ? selected.dataset.nextdoc : '';
+}
+
+function getProductOptions() {
+  const source = document.getElementById('product-options-source');
+  return Array.from(source.options).map(opt =>
+    `<option value="${opt.value}" data-price="${opt.dataset.price || ''}">${opt.text}</option>`
+  ).join('');
+}
+
+function getFormPrefix() {
+  const mgmt = document.querySelector('input[name$="-TOTAL_FORMS"]');
+  if (!mgmt) return 'details';
+  return mgmt.name.replace('-TOTAL_FORMS', '');
+}
+
+function initRow(row) {
+  const productSelect = row.querySelector('.product-select');
+  const qtyInput = row.querySelector('.qty-input');
+  const costInput = row.querySelector('.cost-input');
+  const pvpDisplay = row.querySelector('.pvp-display');
+
+  const selected = productSelect.options[productSelect.selectedIndex];
+  if (selected && selected.dataset.price) {
+    pvpDisplay.value = selected.dataset.price;
+    if (!costInput.value) {
+      costInput.value = selected.dataset.price;
+    }
+  }
+  updateRowSubtotal(row);
+
+  productSelect.addEventListener('change', function() {
+    const sel = this.options[this.selectedIndex];
+    const price = sel && sel.dataset.price ? sel.dataset.price : '';
+    costInput.value = price;
+    pvpDisplay.value = price || '0.00';
+    updateRowSubtotal(row);
+    updateSummary();
+  });
+
+  qtyInput.addEventListener('input', function() {
+    updateRowSubtotal(row);
+    updateSummary();
+  });
+
+  costInput.addEventListener('input', function() {
+    updateRowSubtotal(row);
+    updateSummary();
+  });
+}
+
+function updateRowSubtotal(row) {
+  const qty  = getNumber(row.querySelector('.qty-input').value);
+  const cost = getNumber(row.querySelector('.cost-input').value);
+  row.querySelector('.subtotal-input').value = (qty * cost).toFixed(2);
+}
+
+function updateSummary() {
+  let subtotal = 0;
+  document.querySelectorAll('.detail-row:not([style*="display: none"])').forEach(row => {
+    const qty  = getNumber(row.querySelector('.qty-input').value);
+    const cost = getNumber(row.querySelector('.cost-input').value);
+    subtotal += qty * cost;
+  });
+  const tax   = subtotal * 0.15;
+  const total = subtotal + tax;
+  document.getElementById('summary-subtotal').textContent = '$' + subtotal.toFixed(2);
+  document.getElementById('summary-tax').textContent      = '$' + tax.toFixed(2);
+  document.getElementById('summary-total').textContent    = '$' + total.toFixed(2);
+}
+
+function addRow() {
+  const tbody = document.getElementById('detail-body');
+  const prefix = getFormPrefix();
+  const totalForms = document.querySelector(`input[name="${prefix}-TOTAL_FORMS"]`);
+  const formIdx = parseInt(totalForms.value);
+
+  const newRow = document.createElement('tr');
+  newRow.classList.add('detail-row');
+  newRow.innerHTML = `
+    <td>
+      <select name="${prefix}-${formIdx}-product" class="form-select form-select-sm product-select">
+        ${getProductOptions()}
+      </select>
+    </td>
+    <td>
+      <input type="number" name="${prefix}-${formIdx}-quantity"
+        value="1" class="form-control form-control-sm qty-input" min="1">
+    </td>
+    <td>
+      <div class="input-group input-group-sm">
+        <span class="input-group-text">$</span>
+        <input type="number" name="${prefix}-${formIdx}-unit_cost"
+          class="form-control cost-input" step="0.01" min="0">
+      </div>
+    </td>
+    <td>
+      <div class="input-group input-group-sm">
+        <span class="input-group-text">$</span>
+        <input type="text" class="form-control pvp-display" readonly tabindex="-1"
+          value="0.00" style="background:#f8fafc;color:#64748b;">
+      </div>
+    </td>
+    <td>
+      <div class="input-group input-group-sm">
+        <span class="input-group-text">$</span>
+        <input type="text" class="form-control subtotal-input" readonly
+          value="0.00" style="background:#f0fdf4;font-weight:600;color:#16a34a;">
+      </div>
+    </td>
+    <td class="text-center">
+      <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)" title="Quitar">
+        <i class="bi bi-trash3"></i>
+      </button>
+      <input type="hidden" name="${prefix}-${formIdx}-id" value="">
+    </td>
+  `;
+  tbody.appendChild(newRow);
+  totalForms.value = formIdx + 1;
+  initRow(newRow);
+}
+
+function removeRow(btn) {
+  const row = btn.closest('tr');
+  const deleteInput = row.querySelector('input[name$="-DELETE"]');
+  if (deleteInput) {
+    deleteInput.checked = true;
+    row.style.display = 'none';
+  } else {
+    row.remove();
+  }
+  updateSummary();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,62 @@
+from django.urls import path
+from django.views import View
+from . import views
+app_name = 'billing'
+urlpatterns = [
+    # Home
+    path('', views.home, name='home'),
+
+    path('signup/', views.SignUpView.as_view(), name='signup'),
+    # Brand (FBV)
+    path('brands/', views.brand_list, name='brand_list'),
+    path('brands/create/', views.brand_create, name='brand_create'),
+    path('brands/<int:pk>/edit/', views.brand_update, name='brand_update'),
+    path('brands/<int:pk>/delete/', views.brand_delete, name='brand_delete'),
+
+    # ProductGroup
+    path('groups/', views.ProductGroupListView.as_view(), name='productgroup_list'),
+    path('groups/create/', views.ProductGroupCreateView.as_view(), name='productgroup_create'),
+    path('groups/<int:pk>/edit/', views.ProductGroupUpdateView.as_view(), name='productgroup_update'),
+    path('groups/<int:pk>/delete/', views.ProductGroupDeleteView.as_view(), name='productgroup_delete'),
+
+    # Supplier
+    path('suppliers/', views.SupplierListView.as_view(), name='supplier_list'),
+    path('suppliers/create/', views.SupplierCreateView.as_view(), name='supplier_create'),
+    path('suppliers/<int:pk>/', views.SupplierDetailView.as_view(), name='supplier_detail'),
+    path('suppliers/<int:pk>/edit/', views.SupplierUpdateView.as_view(), name='supplier_update'),
+    path('suppliers/<int:pk>/delete/', views.SupplierDeleteView.as_view(), name='supplier_delete'),
+
+    # Brand export
+    path('brands/export/<str:fmt>/', views.BrandExportView.as_view(), name='brand_export'),
+    # ProductGroup export
+    path('groups/export/<str:fmt>/', views.ProductGroupExportView.as_view(), name='productgroup_export'),
+    # Supplier export
+    path('suppliers/export/<str:fmt>/', views.SupplierExportView.as_view(), name='supplier_export'),
+    # Invoice export
+    path('invoices/export/<str:fmt>/', views.InvoiceExportView.as_view(), name='invoice_export'),
+
+    # Product
+    path('products/', views.ProductListView.as_view(), name='product_list'),
+    path('products/create/', views.ProductCreateView.as_view(), name='product_create'),
+    path('products/export/<str:fmt>/', views.ProductExportView.as_view(), name='product_export'),
+    path('products/<int:pk>/edit/', views.ProductUpdateView.as_view(), name='product_update'),
+    path('products/<int:pk>/delete/', views.ProductDeleteView.as_view(), name='product_delete'),
+    path('products/<int:pk>/', views.ProductDetailView.as_view(), name='product_detail'),
+    # Customer
+    path('customers/', views.CustomerListView.as_view(), name='customer_list'),
+    path('customers/create/', views.CustomerCreateView.as_view(), name='customer_create'),
+    path('customers/export/<str:fmt>/', views.CustomerExportView.as_view(), name='customer_export'),
+    path('customers/<int:pk>/edit/', views.CustomerUpdateView.as_view(), name='customer_update'),
+    path('customers/<int:pk>/delete/', views.CustomerDeleteView.as_view(), name='customer_delete'),
+    path('customers/<int:pk>/', views.CustomerDetailView.as_view(), name='customer_detail'),
+   # Invoice (FBV - funcional con detalle)
+    path('invoices/', views.invoice_list, name='invoice_list'),
+    path('invoices/create/', views.invoice_create, name='invoice_create'),
+    path('invoices/<int:pk>/', views.invoice_detail, name='invoice_detail'),
+    path('invoices/<int:pk>/delete/', views.invoice_delete, name='invoice_delete'),
+    path('invoices/<int:pk>/annul/', views.invoice_annul, name='invoice_annul'),
+    # AJAX: crear cliente rápido desde la factura
+    path('customers/quick-create/', views.customer_quick_create, name='customer_quick_create'),
+
+
+]

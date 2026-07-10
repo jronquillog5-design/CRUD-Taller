@@ -1,0 +1,112 @@
+{% extends 'billing/base.html' %}
+{% block title %}Facturas{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+  <div class="d-flex align-items-center gap-3">
+    <div style="width:44px;height:44px;background:#eff6ff;border-radius:12px;
+                display:flex;align-items:center;justify-content:center;color:#3b82f6;font-size:1.2rem;">
+      <i class="bi bi-receipt"></i>
+    </div>
+    <div>
+      <h2 class="mb-0 fw-bold" style="font-size:1.4rem;">Facturas
+        <span class="badge bg-primary ms-1" style="font-size:.7rem;">{{ items|length }}</span>
+      </h2>
+      <p class="mb-0 text-muted" style="font-size:.82rem;">Facturas emitidas a clientes</p>
+    </div>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{% url 'billing:invoice_create' %}" class="btn btn-primary btn-sm">
+      <i class="bi bi-plus-lg"></i> Nueva Factura
+    </a>
+    <a href="{% url 'cobros:factura_pendiente_list' %}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-cash-coin"></i> Cobros
+    </a>
+    <a href="{% url 'billing:invoice_export' 'pdf' %}?{{ request.GET.urlencode }}" class="btn btn-danger btn-sm">
+      <i class="bi bi-file-pdf"></i> PDF
+    </a>
+    <a href="{% url 'billing:invoice_export' 'excel' %}?{{ request.GET.urlencode }}" class="btn btn-success btn-sm">
+      <i class="bi bi-file-excel"></i> Excel
+    </a>
+  </div>
+</div>
+
+<!-- Filtro -->
+<div class="card mb-4">
+  <div class="card-body p-3">
+    <form method="get">
+      <div class="row g-2">
+        <div class="col-md-3">
+          <label class="form-label">Estado de Pago</label>
+          <select name="estado" class="form-select">
+            <option value="">— Todas —</option>
+            <option value="PENDIENTE" {% if request.GET.estado == 'PENDIENTE' %}selected{% endif %}>Pendiente</option>
+            <option value="PAGADA" {% if request.GET.estado == 'PAGADA' %}selected{% endif %}>Pagada</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Cédula del Cliente</label>
+          <input type="text" name="dni" value="{{ request.GET.dni }}" class="form-control" placeholder="Ej. 0912345678">
+        </div>
+        <div class="col-md-1 d-flex align-items-end">
+          <button type="submit" class="btn btn-primary btn-sm w-100">
+            <i class="bi bi-funnel"></i>
+          </button>
+        </div>
+      </div>
+      {% if request.GET.estado or request.GET.dni %}
+      <div class="mt-2">
+        <a href="{% url 'billing:invoice_list' %}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-x-circle"></i> Limpiar filtros
+        </a>
+      </div>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>#</th><th>Cliente</th><th>Fecha</th>
+          <th class="text-end">Subtotal</th>
+          <th class="text-end">IVA</th>
+          <th class="text-end">Total</th>
+          <th class="text-end">Saldo</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inv in items %}
+        <tr>
+          <td>{{ inv.id }}</td>
+          <td>{{ inv.customer }}</td>
+          <td>{{ inv.invoice_date|date:"d/m/Y" }}</td>
+          <td class="text-end">${{ inv.subtotal }}</td>
+          <td class="text-end">${{ inv.tax }}</td>
+          <td class="text-end fw-bold">${{ inv.total }}</td>
+          <td class="text-end">{% if inv.payment_method == 'credit' %}${{ inv.saldo }}{% else %}—{% endif %}</td>
+          <td>
+            {% if not inv.is_active %}
+            <span class="badge bg-secondary">ANULADA</span>
+            {% elif inv.estado == 'PAGADA' %}
+            <span class="badge bg-success">PAGADA</span>
+            {% else %}
+            <span class="badge bg-warning text-dark">PENDIENTE</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{% url 'billing:invoice_detail' inv.pk %}" class="btn btn-sm btn-info">Ver</a>
+            <a href="{% url 'billing:invoice_delete' inv.pk %}" class="btn btn-sm btn-danger">Eliminar</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9" class="text-center">Aún no hay facturas.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

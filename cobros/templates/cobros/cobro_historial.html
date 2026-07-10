@@ -1,0 +1,135 @@
+{% extends 'billing/base.html' %}
+{% block title %}Historial de Pagos - Factura #{{ factura.id }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-11">
+    <div class="card shadow-lg border-0" style="border-radius:16px; overflow:hidden;">
+
+      <!-- Header -->
+      <div class="card-header text-white d-flex justify-content-between align-items-center py-3"
+        style="background: linear-gradient(135deg, #4f8ef7, #3a5bd9);">
+        <div class="d-flex align-items-center gap-3">
+          <div class="bg-white bg-opacity-25 rounded p-2">🧾</div>
+          <div>
+            <h5 class="mb-0 fw-bold">Factura #{{ factura.id }} — {{ factura.customer }}</h5>
+            <small class="opacity-75">Historial de pagos</small>
+          </div>
+        </div>
+        <div class="bg-white bg-opacity-25 rounded-circle p-2">💰</div>
+      </div>
+
+      <div class="card-body p-4" style="background:#f8faff;">
+
+        {% if not factura.is_active %}
+        <div class="alert alert-secondary d-flex align-items-center gap-2 mb-3" style="border-radius:10px;">
+          <i class="bi bi-slash-circle-fill"></i> Esta factura está <strong>ANULADA</strong>. No se pueden registrar ni modificar pagos.
+        </div>
+        {% endif %}
+
+        <!-- Resumen -->
+        <div class="row g-3 mb-4">
+          <div class="col-md-3">
+            <div class="card border-0 shadow-sm p-3 text-center" style="border-radius:12px; background:#f0f4ff;">
+              <small class="text-muted">Total Factura</small>
+              <div class="fw-bold fs-5">${{ factura.total }}</div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="card border-0 shadow-sm p-3 text-center" style="border-radius:12px; background:#f0fdf4;">
+              <small class="text-muted">Total Abonado</small>
+              <div class="fw-bold fs-5 text-success">${{ total_abonado }}</div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="card border-0 shadow-sm p-3 text-center" style="border-radius:12px; background:#fff7ed;">
+              <small class="text-muted">Saldo Pendiente</small>
+              <div class="fw-bold fs-5 text-danger">${{ factura.saldo }}</div>
+            </div>
+          </div>
+          <div class="col-md-3">
+            <div class="card border-0 shadow-sm p-3 text-center" style="border-radius:12px; background:#eef3ff;">
+              <small class="text-muted">Estado</small>
+              <div class="fw-bold fs-5">
+                {% if factura.estado == 'PAGADA' %}
+                <span class="badge bg-success">PAGADA</span>
+                {% else %}
+                <span class="badge bg-warning text-dark">PENDIENTE</span>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-3 d-flex gap-2 flex-wrap">
+          {% if factura.estado == 'PENDIENTE' and factura.is_active %}
+          <a href="{% url 'cobros:cobro_create' factura.pk %}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg"></i> Registrar Pago
+          </a>
+          {% endif %}
+          {% if cobros %}
+          <a href="{% url 'cobros:cobro_export' factura.pk 'pdf' %}" class="btn btn-danger btn-sm">
+            <i class="bi bi-file-pdf"></i> PDF
+          </a>
+          <a href="{% url 'cobros:cobro_export' factura.pk 'excel' %}" class="btn btn-success btn-sm">
+            <i class="bi bi-file-excel"></i> Excel
+          </a>
+          {% endif %}
+        </div>
+
+        <!-- Tabla de pagos -->
+        <div class="card border-0 shadow-sm mb-2" style="border-radius:12px; overflow:hidden;">
+          <table class="table table-hover mb-0">
+            <thead style="background: linear-gradient(135deg, #4f8ef7, #3a5bd9);">
+              <tr class="text-white">
+                <th class="py-3">Fecha</th>
+                <th class="py-3 text-end" style="width:150px;">Valor</th>
+                <th class="py-3">Observación</th>
+                <th class="py-3 text-center" style="width:140px;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for cobro in cobros %}
+              <tr>
+                <td class="py-2">{{ cobro.fecha|date:"d/m/Y" }}</td>
+                <td class="py-2 text-end fw-bold text-success">${{ cobro.valor }}</td>
+                <td class="py-2">{{ cobro.observacion|default:"—" }}</td>
+                <td class="py-2 text-center">
+                  {% if factura.is_active %}
+                  <a href="{% url 'cobros:cobro_update' cobro.pk %}" class="btn btn-sm btn-outline-warning" title="Editar">
+                    <i class="bi bi-pencil"></i>
+                  </a>
+                  {% if factura.estado != 'PAGADA' %}
+                  <a href="{% url 'cobros:cobro_delete' cobro.pk %}" class="btn btn-sm btn-outline-danger" title="Eliminar">
+                    <i class="bi bi-trash"></i>
+                  </a>
+                  {% endif %}
+                  {% else %}
+                  —
+                  {% endif %}
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="text-center py-4 text-muted">Aún no se han registrado pagos.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+
+      <!-- Footer -->
+      <div class="card-footer d-flex gap-2 p-3" style="background:#f8faff;">
+        <a href="{% url 'cobros:factura_pendiente_list' %}" class="btn btn-outline-secondary px-4" style="border-radius:10px;">
+          ✕ Volver
+        </a>
+        <a href="{% url 'billing:invoice_detail' factura.pk %}" class="btn btn-outline-primary px-4" style="border-radius:10px;">
+          🧾 Ver Factura
+        </a>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

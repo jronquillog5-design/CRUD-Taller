@@ -1,0 +1,105 @@
+{% extends 'billing/base.html' %}
+{% block title %}Clientes{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+  <div class="d-flex align-items-center gap-3">
+    <div style="width:44px;height:44px;background:#f0fdfa;border-radius:12px;
+                display:flex;align-items:center;justify-content:center;color:#0d9488;font-size:1.2rem;">
+      <i class="bi bi-people"></i>
+    </div>
+    <div>
+      <h2 class="mb-0 fw-bold" style="font-size:1.4rem;">Clientes
+        <span class="badge bg-primary ms-1" style="font-size:.7rem;">{{ items|length }}</span>
+      </h2>
+      <p class="mb-0 text-muted" style="font-size:.82rem;">Clientes registrados en el sistema</p>
+    </div>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{% url 'billing:customer_create' %}" class="btn btn-primary btn-sm">
+      <i class="bi bi-plus-lg"></i> Nuevo Cliente
+    </a>
+    <a href="{% url 'billing:customer_export' 'pdf' %}?{{ request.GET.urlencode }}" class="btn btn-danger btn-sm">
+      <i class="bi bi-file-pdf"></i> PDF
+    </a>
+    <a href="{% url 'billing:customer_export' 'excel' %}?{{ request.GET.urlencode }}" class="btn btn-success btn-sm">
+      <i class="bi bi-file-excel"></i> Excel
+    </a>
+  </div>
+</div>
+
+<div class="card mb-3 shadow-sm">
+  <div class="card-body">
+    <form method="get">
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label class="form-label">Nombre</label>
+          <input type="text" name="name" value="{{ request.GET.name }}" class="form-control" placeholder="Buscar por nombre...">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">DNI / RUC</label>
+          <input type="text" name="dni" value="{{ request.GET.dni }}" class="form-control" placeholder="Buscar DNI...">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Correo</label>
+          <input type="text" name="email" value="{{ request.GET.email }}" class="form-control" placeholder="Buscar correo...">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Estado</label>
+          <select name="status" class="form-select">
+            <option value="">Todos</option>
+            <option value="active" {% if request.GET.status == 'active' %}selected{% endif %}>Activo</option>
+            <option value="inactive" {% if request.GET.status == 'inactive' %}selected{% endif %}>Inactivo</option>
+          </select>
+        </div>
+        <div class="col-12 d-flex gap-2 mt-2">
+          <button type="submit" class="btn btn-primary">Buscar</button>
+          <a href="{% url 'billing:customer_list' %}" class="btn btn-secondary">Limpiar</a>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>DNI</th>
+          <th>Apellido</th>
+          <th>Nombre</th>
+          <th>Correo</th>
+          <th>Teléfono</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td>{{ item.dni }}</td>
+          <td>{{ item.last_name }}</td>
+          <td>{{ item.first_name }}</td>
+          <td>{{ item.email|default:"—" }}</td>
+          <td>{{ item.phone|default:"—" }}</td>
+          <td>
+            {% if item.is_active %}
+            <span class="badge bg-success">Activo</span>
+            {% else %}
+            <span class="badge bg-secondary">Inactivo</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{% url 'billing:customer_detail' item.pk %}" class="btn btn-sm btn-info">Ver</a>
+            <a href="{% url 'billing:customer_update' item.pk %}" class="btn btn-sm btn-warning">Editar</a>
+            <a href="{% url 'billing:customer_delete' item.pk %}" class="btn btn-sm btn-danger">Eliminar</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center">No hay clientes.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

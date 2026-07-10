@@ -1,0 +1,857 @@
+{% extends 'billing/base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+
+<!-- Alerta de validación de pago -->
+<div id="payment-error-alert" class="alert alert-danger d-flex align-items-center gap-2 mb-3" style="display:none!important;border-radius:10px;">
+  <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+  <span id="payment-error-msg"></span>
+</div>
+
+<!-- Page heading -->
+<div class="d-flex align-items-center gap-3 mb-4">
+  <div style="width:44px;height:44px;background:#eff6ff;border-radius:12px;
+              display:flex;align-items:center;justify-content:center;color:#3b82f6;font-size:1.2rem;">
+    <i class="bi bi-receipt"></i>
+  </div>
+  <div>
+    <h2 class="mb-0 fw-bold" style="font-size:1.4rem;">{{ title }}</h2>
+    <p class="mb-0 text-muted" style="font-size:.82rem;">Completa los datos y agrega los productos</p>
+  </div>
+  <a href="{% url 'billing:invoice_list' %}" class="btn btn-outline-secondary btn-sm ms-auto">
+    <i class="bi bi-arrow-left"></i> Volver
+  </a>
+</div>
+
+<form method="post" id="invoice-form">
+{% csrf_token %}
+
+<div class="row g-4 align-items-start">
+
+  <!-- ═══ Columna izquierda ═══ -->
+  <div class="col-lg-8">
+
+    <!-- Cliente y Fecha -->
+    <div class="card mb-3">
+      <div class="card-body p-4">
+        <h6 class="fw-bold mb-3 d-flex align-items-center gap-2" style="color:#1e293b;">
+          <i class="bi bi-person-circle text-primary"></i> Información del Cliente
+        </h6>
+        <div class="row g-3">
+          <div class="col-md-7">
+            <label class="form-label">Cliente <span class="text-danger">*</span></label>
+            <div class="input-group mb-1">
+              <select name="customer" id="id_customer" class="form-select">
+                {% for choice in form.customer.field.choices %}
+                <option value="{{ choice.0 }}" {% if form.customer.value == choice.0|stringformat:"s" %}selected{% endif %}>
+                  {{ choice.1 }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+              <button type="button" class="btn btn-sm btn-outline-warning"
+                onclick="selectConsumidorFinal()"
+                title="Facturar sin datos del cliente">
+                <i class="bi bi-person-fill-slash"></i> Consumidor Final
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-success"
+                data-bs-toggle="modal" data-bs-target="#modalNuevoCliente">
+                <i class="bi bi-person-plus"></i> Nuevo Cliente
+              </button>
+            </div>
+            {% for error in form.customer.errors %}
+            <div class="text-danger small mt-1"><i class="bi bi-exclamation-circle"></i> {{ error }}</div>
+            {% endfor %}
+          </div>
+          <div class="col-md-5">
+            <label class="form-label">Fecha de Emisión</label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-calendar3"></i></span>
+              <input type="text" class="form-control" id="invoice-date" readonly
+                style="background:#f8fafc;">
+            </div>
+            <div class="form-text">Se registra automáticamente</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detalle de productos -->
+    <div class="card mb-3">
+      <div class="card-body p-0">
+        <div class="d-flex align-items-center justify-content-between p-4 pb-3">
+          <h6 class="fw-bold mb-0 d-flex align-items-center gap-2" style="color:#1e293b;">
+            <i class="bi bi-list-ul text-primary"></i> Detalle de Factura
+          </h6>
+          <button type="button" class="btn btn-primary btn-sm" onclick="addRow()">
+            <i class="bi bi-plus-lg"></i> Agregar producto
+          </button>
+        </div>
+
+        {{ formset.management_form }}
+
+        <div class="table-responsive">
+          <table class="table table-hover mb-0">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th style="width:120px;">Cantidad</th>
+                <th style="width:150px;">Precio Unit.</th>
+                <th style="width:130px;">Subtotal</th>
+                <th style="width:60px;" class="text-center"></th>
+              </tr>
+            </thead>
+            <tbody id="detail-body">
+              {% for detail_form in formset %}
+              <tr class="detail-row">
+                <td>
+                  <select name="{{ detail_form.product.html_name }}" class="form-select form-select-sm product-select">
+                    <option value="">— Seleccionar —</option>
+                    {% for product in products %}
+                    <option value="{{ product.id }}"
+                      data-price="{{ product.unit_price|stringformat:'.2f' }}"
+                      {% if detail_form.product.value|stringformat:"s" == product.id|stringformat:"s" %}selected{% endif %}>
+                      {{ product.name }}
+                    </option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td>
+                  <input type="number" name="{{ detail_form.quantity.html_name }}"
+                    value="{{ detail_form.quantity.value|default:'1' }}"
+                    class="form-control form-control-sm qty-input" min="1">
+                </td>
+                <td>
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text">$</span>
+                    <input type="number" name="{{ detail_form.unit_price.html_name }}"
+                      id="{{ detail_form.unit_price.auto_id }}"
+                      value="{{ detail_form.unit_price.value|default:'' }}"
+                      class="form-control price-input" step="0.01" readonly
+                      style="background:#f8fafc;">
+                  </div>
+                </td>
+                <td>
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text">$</span>
+                    <input type="text" class="form-control subtotal-input" readonly
+                      value="0.00" style="background:#f0fdf4;font-weight:600;color:#16a34a;">
+                  </div>
+                </td>
+                <td class="text-center">
+                  <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)" title="Quitar">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                  {% if detail_form.instance.pk %}{{ detail_form.DELETE }}{% endif %}
+                  {{ detail_form.id }}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Método de pago -->
+    <div class="card mb-3">
+      <div class="card-body p-4">
+        <h6 class="fw-bold mb-3 d-flex align-items-center gap-2" style="color:#1e293b;">
+          <i class="bi bi-credit-card text-primary"></i> Método de Pago
+        </h6>
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger d-flex align-items-center gap-2 mb-3" style="border-radius:10px;">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <div>{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>
+        </div>
+        {% endif %}
+        {% if form.cash_received.errors %}
+        <div class="alert alert-danger d-flex align-items-center gap-2 mb-3" style="border-radius:10px;">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <div>{% for e in form.cash_received.errors %}{{ e }}{% endfor %}</div>
+        </div>
+        {% endif %}
+        {% if form.card_holder_name.errors %}
+        <div class="alert alert-danger d-flex align-items-center gap-2 mb-3" style="border-radius:10px;">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <div>{% for e in form.card_holder_name.errors %}{{ e }}{% endfor %}</div>
+        </div>
+        {% endif %}
+
+        <!-- Tabs de método de pago -->
+        <div class="mb-4">
+          <select name="payment_method" id="payment_method" class="form-select" style="max-width:260px;">
+            {% for val, label in form.payment_method.field.choices %}
+            <option value="{{ val }}" {% if form.payment_method.value == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Efectivo -->
+        <div id="section-cash">
+          <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:18px;">
+            <div class="d-flex align-items-center gap-2 mb-3">
+              <i class="bi bi-cash-coin" style="color:#16a34a;font-size:1.1rem;"></i>
+              <span class="fw-semibold" style="color:#166534;">Pago en Efectivo</span>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-5">
+                <label class="form-label">Monto Recibido ($)</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="bi bi-cash"></i></span>
+                  <input type="number" name="cash_received" id="cash_received"
+                    class="form-control" step="0.01" min="0" placeholder="0.00"
+                    value="{{ form.cash_received.value|default:'' }}">
+                </div>
+              </div>
+              <div class="col-md-5">
+                <label class="form-label">Vuelto ($)</label>
+                <div class="input-group">
+                  <span class="input-group-text"><i class="bi bi-arrow-return-left"></i></span>
+                  <input type="text" id="cash_change_display" class="form-control"
+                    style="background:#f8fafc;font-weight:600;" readonly placeholder="—">
+                </div>
+                <div class="form-text fw-semibold" id="cash-hint"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjeta de Crédito -->
+        <div id="section-card" style="display:none;">
+          {{ form.card_last4 }}
+          {{ form.card_type }}
+          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:18px;">
+            <div class="d-flex align-items-center gap-2 mb-3">
+              <i class="bi bi-credit-card-2-front" style="color:#1d4ed8;font-size:1.1rem;"></i>
+              <span class="fw-semibold" style="color:#1e3a8a;">Tarjeta de Crédito o Débito</span>
+            </div>
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="form-label">Número de Tarjeta</label>
+                <div class="input-group">
+                  <input type="text" id="card_number_display" class="form-control"
+                    placeholder="XXXX  XXXX  XXXX  XXXX" maxlength="19"
+                    autocomplete="cc-number"
+                    style="letter-spacing:3px;font-size:1rem;font-weight:600;">
+                  <span class="input-group-text fw-bold" id="card_brand_badge"
+                    style="min-width:150px;justify-content:center;">—</span>
+                </div>
+              </div>
+              <div class="col-md-5">
+                <label class="form-label">Titular de la Tarjeta</label>
+                <input type="text" name="card_holder_name" id="card_holder_name"
+                  class="form-control text-uppercase"
+                  placeholder="NOMBRE APELLIDO"
+                  value="{{ form.card_holder_name.value|default:'' }}">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label">Vencimiento</label>
+                <input type="text" id="card_expiry_display" class="form-control"
+                  placeholder="MM/AA" maxlength="5" autocomplete="cc-exp">
+              </div>
+              <div class="col-md-2">
+                <label class="form-label">CVV</label>
+                <input type="password" id="card_cvv_display" class="form-control"
+                  placeholder="•••" maxlength="4" autocomplete="cc-csc">
+              </div>
+              <div class="col-12">
+                <small class="text-muted">
+                  <i class="bi bi-shield-lock-fill text-success"></i>
+                  Solo guardamos los últimos 4 dígitos. El número completo, CVV y vencimiento no se almacenan.
+                </small>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PayPal -->
+        <div id="section-paypal" style="display:none;">
+          {{ form.paypal_email }}
+          {{ form.paypal_order_id }}
+          <div style="background:#fefce8;border:1px solid #fde68a;border-radius:12px;padding:18px;">
+            <div class="d-flex align-items-center gap-2 mb-3">
+              <i class="bi bi-paypal" style="color:#0070ba;font-size:1.2rem;"></i>
+              <span class="fw-semibold" style="color:#003087;">Pago con PayPal</span>
+            </div>
+            <p class="text-muted mb-3" style="font-size:.88rem;">
+              Haz clic en el botón de abajo para completar el pago de forma segura con tu cuenta PayPal.
+            </p>
+            <div id="paypal-button-container" style="max-width:380px;"></div>
+            <div id="paypal-success-msg" class="alert alert-success mt-3 d-flex align-items-center gap-2" style="display:none!important;">
+              <i class="bi bi-check-circle-fill"></i> Pago aprobado. Enviando factura...
+            </div>
+          </div>
+        </div>
+
+        <!-- Crédito -->
+        <div id="section-credit" style="display:none;">
+          <div style="background:#fdf4ff;border:1px solid #f0abfc;border-radius:12px;padding:18px;">
+            <div class="d-flex align-items-center gap-2 mb-3">
+              <i class="bi bi-hourglass-split" style="color:#a21caf;font-size:1.1rem;"></i>
+              <span class="fw-semibold" style="color:#701a75;">Venta a Crédito</span>
+            </div>
+            <p class="text-muted mb-0" style="font-size:.88rem;">
+              La factura quedará <strong>PENDIENTE</strong> por el total de la venta. Los abonos se registran
+              luego desde el módulo <strong>Cobros</strong>.
+            </p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /col-lg-8 -->
+
+  <!-- ═══ Columna derecha: Resumen ═══ -->
+  <div class="col-lg-4">
+    <div style="position:sticky;top:80px;">
+
+      <!-- Select oculto para JS -->
+      <select id="product-options-source" style="display:none;">
+        <option value="">---------</option>
+        {% for product in products %}
+        <option value="{{ product.id }}" data-price="{{ product.unit_price|stringformat:'.2f' }}">
+          {{ product.name }}
+        </option>
+        {% endfor %}
+      </select>
+
+      <!-- Resumen de totales -->
+      <div class="card mb-3">
+        <div class="card-body p-4">
+          <h6 class="fw-bold mb-3 d-flex align-items-center gap-2" style="color:#1e293b;">
+            <i class="bi bi-calculator text-primary"></i> Resumen
+          </h6>
+
+          <div class="d-flex justify-content-between align-items-center py-2"
+               style="border-bottom:1px solid #f1f5f9;">
+            <span style="color:#64748b;font-size:.9rem;">Subtotal</span>
+            <span class="fw-semibold" id="summary-subtotal">$0.00</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center py-2"
+               style="border-bottom:1px solid #f1f5f9;">
+            <span style="color:#64748b;font-size:.9rem;">IVA (15%)</span>
+            <span class="fw-semibold" id="summary-tax">$0.00</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center pt-3 mt-1">
+            <span class="fw-bold" style="font-size:1rem;color:#1e293b;">TOTAL</span>
+            <span class="fw-bold" style="font-size:1.5rem;color:#3b82f6;" id="summary-total">$0.00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botones de acción -->
+      <div id="regular-submit" class="d-grid gap-2">
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-receipt"></i> Crear Factura
+        </button>
+        <a href="{% url 'billing:invoice_list' %}" class="btn btn-outline-secondary">
+          Cancelar
+        </a>
+      </div>
+
+    </div>
+  </div><!-- /col-lg-4 -->
+
+</div><!-- /row -->
+</form>
+
+<!-- ═══ Modal: Nuevo Cliente ═══ -->
+<div class="modal fade" id="modalNuevoCliente" tabindex="-1" aria-labelledby="modalNuevoClienteLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:16px;border:none;box-shadow:0 20px 60px rgba(0,0,0,.15);">
+
+      <div class="modal-header border-0 pb-0">
+        <div class="d-flex align-items-center gap-2">
+          <div style="width:36px;height:36px;background:#f0fdf4;border-radius:10px;
+                      display:flex;align-items:center;justify-content:center;color:#16a34a;font-size:1rem;">
+            <i class="bi bi-person-plus"></i>
+          </div>
+          <div>
+            <h5 class="modal-title fw-bold mb-0" id="modalNuevoClienteLabel">Nuevo Cliente</h5>
+            <p class="text-muted mb-0" style="font-size:.75rem;">Se guardará en la lista de clientes</p>
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <div class="modal-body pt-3">
+        <!-- Alerta de error del modal -->
+        <div id="modal-error" class="alert alert-danger d-flex align-items-center gap-2 mb-3"
+             style="display:none!important;border-radius:10px;font-size:.85rem;">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <div id="modal-error-msg"></div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Cédula / RUC <span class="text-danger">*</span></label>
+            <input type="text" id="nc_dni" class="form-control" placeholder="Ej. 0912345678" maxlength="13">
+            <div class="text-danger small mt-1" id="nc_dni_err" style="display:none;"></div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Nombre <span class="text-danger">*</span></label>
+            <input type="text" id="nc_first_name" class="form-control" placeholder="Nombre">
+            <div class="text-danger small mt-1" id="nc_first_name_err" style="display:none;"></div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Apellido <span class="text-danger">*</span></label>
+            <input type="text" id="nc_last_name" class="form-control" placeholder="Apellido">
+            <div class="text-danger small mt-1" id="nc_last_name_err" style="display:none;"></div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Correo <span class="text-muted">(opcional)</span></label>
+            <input type="email" id="nc_email" class="form-control" placeholder="correo@ejemplo.com">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Teléfono <span class="text-muted">(opcional)</span></label>
+            <input type="text" id="nc_phone" class="form-control" placeholder="0999123456">
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-success" id="btn-guardar-cliente" onclick="guardarNuevoCliente()">
+          <i class="bi bi-check-lg"></i> Guardar Cliente
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const CONSUMIDOR_FINAL_ID = "{{ consumidor_final_id }}";
+const QUICK_CREATE_URL    = "{% url 'billing:customer_quick_create' %}";
+const CSRF_TOKEN          = "{{ csrf_token }}";
+</script>
+
+<script>
+let updateChange = null;
+let paypalLoaded = false;
+let paypalRendered = false;
+
+// ── Consumidor Final ──
+function selectConsumidorFinal() {
+  const sel = document.getElementById('id_customer');
+  for (let opt of sel.options) {
+    if (opt.value === CONSUMIDOR_FINAL_ID) {
+      opt.selected = true;
+      sel.dispatchEvent(new Event('change'));
+      return;
+    }
+  }
+  alert('No se encontró el cliente "Consumidor Final". Recarga la página e intenta de nuevo.');
+}
+
+// ── Nuevo Cliente (AJAX) ──
+function guardarNuevoCliente() {
+  // Limpiar errores previos
+  ['nc_dni','nc_first_name','nc_last_name'].forEach(id => {
+    document.getElementById(id).classList.remove('is-invalid');
+    document.getElementById(id + '_err').style.display = 'none';
+  });
+  document.getElementById('modal-error').style.display = 'none';
+
+  const dni        = document.getElementById('nc_dni').value.trim();
+  const first_name = document.getElementById('nc_first_name').value.trim();
+  const last_name  = document.getElementById('nc_last_name').value.trim();
+  const email      = document.getElementById('nc_email').value.trim();
+  const phone      = document.getElementById('nc_phone').value.trim();
+
+  const btn = document.getElementById('btn-guardar-cliente');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Guardando...';
+
+  const formData = new FormData();
+  formData.append('dni',        dni);
+  formData.append('first_name', first_name);
+  formData.append('last_name',  last_name);
+  formData.append('email',      email);
+  formData.append('phone',      phone);
+  formData.append('csrfmiddlewaretoken', CSRF_TOKEN);
+
+  fetch(QUICK_CREATE_URL, { method: 'POST', body: formData })
+    .then(r => r.json())
+    .then(data => {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-check-lg"></i> Guardar Cliente';
+
+      if (data.ok) {
+        // Agregar al select y seleccionar
+        const sel = document.getElementById('id_customer');
+        const opt = document.createElement('option');
+        opt.value = data.id;
+        opt.textContent = data.name;
+        opt.selected = true;
+        sel.appendChild(opt);
+        sel.dispatchEvent(new Event('change'));
+
+        // Cerrar modal y limpiar campos
+        bootstrap.Modal.getInstance(document.getElementById('modalNuevoCliente')).hide();
+        ['nc_dni','nc_first_name','nc_last_name','nc_email','nc_phone'].forEach(id => {
+          document.getElementById(id).value = '';
+        });
+      } else {
+        // Mostrar errores de campo
+        Object.entries(data.errors).forEach(([field, msg]) => {
+          const errEl = document.getElementById('nc_' + field + '_err');
+          const input = document.getElementById('nc_' + field);
+          if (errEl) {
+            errEl.textContent = msg;
+            errEl.style.display = 'block';
+            if (input) input.classList.add('is-invalid');
+          } else {
+            // Error general
+            const alert = document.getElementById('modal-error');
+            document.getElementById('modal-error-msg').textContent = msg;
+            alert.style.display = 'flex';
+          }
+        });
+      }
+    })
+    .catch(() => {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-check-lg"></i> Guardar Cliente';
+      const alert = document.getElementById('modal-error');
+      document.getElementById('modal-error-msg').textContent = 'Error de conexión. Intenta de nuevo.';
+      alert.style.display = 'flex';
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  const today = new Date();
+  document.getElementById('invoice-date').value =
+    today.toLocaleDateString('es-EC', {day:'2-digit', month:'2-digit', year:'numeric'});
+
+  const paymentSelect = document.getElementById('payment_method');
+  const cashReceived  = document.getElementById('cash_received');
+  const changeDisplay = document.getElementById('cash_change_display');
+
+  updateChange = function() {
+    const total    = parseFloat(document.getElementById('summary-total').textContent.replace('$','')) || 0;
+    const received = parseFloat(cashReceived.value) || 0;
+    const change   = received - total;
+    const hint     = document.getElementById('cash-hint');
+
+    if (received <= 0) {
+      changeDisplay.value       = '';
+      changeDisplay.style.color = '';
+      if (hint) hint.textContent = '';
+    } else if (change >= 0) {
+      changeDisplay.value       = '$' + change.toFixed(2);
+      changeDisplay.style.color = '#16a34a';
+      if (hint) { hint.textContent = ''; hint.style.color = ''; }
+    } else {
+      changeDisplay.value       = '—';
+      changeDisplay.style.color = '#dc2626';
+      if (hint) {
+        hint.textContent = 'Faltan $' + Math.abs(change).toFixed(2) + ' para cubrir el total.';
+        hint.style.color = '#dc2626';
+      }
+    }
+  };
+
+  function showPaymentSection(method) {
+    document.getElementById('section-cash').style.display   = method === 'cash'   ? '' : 'none';
+    document.getElementById('section-card').style.display   = method === 'card'   ? '' : 'none';
+    document.getElementById('section-paypal').style.display = method === 'paypal' ? '' : 'none';
+    document.getElementById('section-credit').style.display = method === 'credit' ? '' : 'none';
+    document.getElementById('regular-submit').style.display = method === 'paypal' ? 'none' : '';
+    if (method === 'paypal') initPayPal();
+  }
+
+  paymentSelect.addEventListener('change', function() { showPaymentSection(this.value); });
+  cashReceived.addEventListener('input', updateChange);
+  showPaymentSection(paymentSelect.value);
+
+  // === Crédito no disponible para Consumidor Final ===
+  const customerSelect = document.getElementById('id_customer');
+  const creditOption = paymentSelect.querySelector('option[value="credit"]');
+
+  function updateCreditAvailability() {
+    if (!creditOption) return;
+    const isConsumidorFinal = customerSelect.value === CONSUMIDOR_FINAL_ID;
+    creditOption.disabled = isConsumidorFinal;
+    creditOption.title = isConsumidorFinal ? 'No disponible para Consumidor Final' : '';
+    if (isConsumidorFinal && paymentSelect.value === 'credit') {
+      paymentSelect.value = 'cash';
+      paymentSelect.dispatchEvent(new Event('change'));
+    }
+  }
+
+  customerSelect.addEventListener('change', updateCreditAvailability);
+  updateCreditAvailability();
+
+  // === Validación de pago antes de enviar ===
+  document.getElementById('invoice-form').addEventListener('submit', function(e) {
+    const method = paymentSelect.value;
+    let error = '';
+
+    if (method === 'cash') {
+      const received = parseFloat(cashReceived.value) || 0;
+      const total    = parseFloat(document.getElementById('summary-total').textContent.replace('$','')) || 0;
+      if (received <= 0) {
+        error = 'Ingresa el monto recibido en efectivo antes de guardar.';
+      } else if (received < total) {
+        error = 'El monto recibido ($' + received.toFixed(2) + ') es menor al total de la factura ($' + total.toFixed(2) + ').';
+      }
+
+    } else if (method === 'card') {
+      const cardNum = (document.getElementById('card_number_display').value || '').replace(/\s/g, '');
+      const holder  = (document.getElementById('card_holder_name').value || '').trim();
+      const expiry  = (document.getElementById('card_expiry_display').value || '').trim();
+      const cvv     = (document.getElementById('card_cvv_display').value || '').trim();
+
+      if (cardNum.length < 15) {
+        error = 'Ingresa un número de tarjeta válido (mínimo 15 dígitos).';
+      } else if (!holder) {
+        error = 'Ingresa el nombre del titular de la tarjeta.';
+      } else if (expiry.length < 5) {
+        error = 'Ingresa la fecha de vencimiento (MM/AA).';
+      } else if (cvv.length < 3) {
+        error = 'Ingresa el CVV de la tarjeta.';
+      }
+
+    } else if (method === 'paypal') {
+      const orderId = (document.getElementById('id_paypal_order_id').value || '').trim();
+      if (!orderId) {
+        error = 'Debes completar el pago con PayPal antes de guardar la factura.';
+      }
+    }
+
+    if (error) {
+      e.preventDefault();
+      const alert = document.getElementById('payment-error-alert');
+      document.getElementById('payment-error-msg').textContent = error;
+      alert.style.display = 'flex';
+      alert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else {
+      document.getElementById('payment-error-alert').style.display = 'none';
+    }
+  });
+
+  const cardNumberInput = document.getElementById('card_number_display');
+  const cardBrandBadge  = document.getElementById('card_brand_badge');
+  const cardLast4Hidden = document.getElementById('id_card_last4');
+  const cardTypeHidden  = document.getElementById('id_card_type');
+  const expiryInput     = document.getElementById('card_expiry_display');
+
+  const BRANDS = {
+    visa:       { label: '💳 Visa',             color: '#1a1f71' },
+    mastercard: { label: '💳 Mastercard',       color: '#eb001b' },
+    amex:       { label: '💳 American Express', color: '#007bc1' },
+    diners:     { label: '💳 Diners Club',      color: '#004b87' },
+  };
+
+  function detectCardType(n) {
+    n = n.replace(/\s/g, '');
+    if (/^4/.test(n)) return 'visa';
+    if (/^(5[1-5]|2[2-7])/.test(n)) return 'mastercard';
+    if (/^3[47]/.test(n)) return 'amex';
+    if (/^3[0689]/.test(n)) return 'diners';
+    return '';
+  }
+
+  function formatCardNumber(v) {
+    const digits = v.replace(/\D/g, '');
+    const isAmex = digits.startsWith('34') || digits.startsWith('37');
+    if (isAmex) {
+      return [digits.slice(0,4), digits.slice(4,10), digits.slice(10,15)].filter(Boolean).join(' ');
+    }
+    return [digits.slice(0,4), digits.slice(4,8), digits.slice(8,12), digits.slice(12,16)].filter(Boolean).join(' ');
+  }
+
+  if (cardNumberInput) {
+    cardNumberInput.addEventListener('input', function() {
+      const formatted = formatCardNumber(this.value);
+      this.value = formatted;
+      const digits = formatted.replace(/\s/g, '');
+      const type   = detectCardType(digits);
+      if (type && BRANDS[type]) {
+        cardBrandBadge.textContent  = BRANDS[type].label;
+        cardBrandBadge.style.color  = BRANDS[type].color;
+        cardBrandBadge.style.fontWeight = 'bold';
+      } else {
+        cardBrandBadge.textContent = '—';
+        cardBrandBadge.style.color = '';
+      }
+      if (cardLast4Hidden) cardLast4Hidden.value = digits.slice(-4) || '';
+      if (cardTypeHidden)  cardTypeHidden.value  = type;
+    });
+  }
+
+  if (expiryInput) {
+    expiryInput.addEventListener('input', function() {
+      let v = this.value.replace(/\D/g, '');
+      if (v.length >= 3) v = v.slice(0,2) + '/' + v.slice(2,4);
+      this.value = v;
+    });
+  }
+
+  document.querySelectorAll('.detail-row').forEach(row => initRow(row));
+  updateSummary();
+});
+
+function initPayPal() {
+  if (paypalRendered) return;
+  if (paypalLoaded) { renderPayPalButtons(); return; }
+  const script = document.createElement('script');
+  script.src = 'https://www.paypal.com/sdk/js?client-id=AT4cvPZ38i4CwNOEaZMuWAZs8qonsRUlF7GWi6Nf-kLq5Gr1BOigA1QmBcD2vbMBbYiIlKuj8W4pvaHV&currency=USD';
+  script.onload = function() { paypalLoaded = true; renderPayPalButtons(); };
+  script.onerror = function() { alert('No se pudo cargar PayPal. Verifica tu conexión.'); };
+  document.head.appendChild(script);
+}
+
+function renderPayPalButtons() {
+  if (paypalRendered) return;
+  paypal.Buttons({
+    style: { layout: 'vertical', color: 'blue', shape: 'rect', label: 'pay' },
+    createOrder: function(data, actions) {
+      const totalText = document.getElementById('summary-total').textContent;
+      const total = parseFloat(totalText.replace('$', '')) || 0;
+      if (total <= 0) { alert('Agrega productos a la factura antes de pagar con PayPal.'); return; }
+      return actions.order.create({
+        purchase_units: [{ amount: { value: total.toFixed(2), currency_code: 'USD' },
+                           description: 'Factura - Sistema de Ventas' }]
+      });
+    },
+    onApprove: function(data, actions) {
+      return actions.order.capture().then(function(details) {
+        document.getElementById('id_paypal_order_id').value = data.orderID;
+        document.getElementById('id_paypal_email').value    = details.payer.email_address || '';
+        document.getElementById('paypal-success-msg').style.display = '';
+        document.getElementById('invoice-form').submit();
+      });
+    },
+    onError: function(err) {
+      alert('Ocurrió un error con PayPal. Intenta nuevamente.');
+      console.error(err);
+    }
+  }).render('#paypal-button-container');
+  paypalRendered = true;
+}
+
+function getPrice(str) {
+  return parseFloat((str || '0').replace(',', '.')) || 0;
+}
+
+function getProductOptions() {
+  const source = document.getElementById('product-options-source');
+  return Array.from(source.options).map(opt =>
+    `<option value="${opt.value}" data-price="${opt.dataset.price || ''}">${opt.text}</option>`
+  ).join('');
+}
+
+function getFormPrefix() {
+  const mgmt = document.querySelector('input[name$="-TOTAL_FORMS"]');
+  if (!mgmt) return 'details';
+  return mgmt.name.replace('-TOTAL_FORMS', '');
+}
+
+function initRow(row) {
+  const productSelect = row.querySelector('.product-select');
+  const qtyInput = row.querySelector('.qty-input');
+  const priceInput = row.querySelector('.price-input');
+
+  const selected = productSelect.options[productSelect.selectedIndex];
+  if (selected && selected.dataset.price) {
+    priceInput.value = selected.dataset.price;
+    updateRowSubtotal(row);
+  }
+
+  productSelect.addEventListener('change', function() {
+    const sel = this.options[this.selectedIndex];
+    priceInput.value = sel && sel.dataset.price ? sel.dataset.price : '';
+    updateRowSubtotal(row);
+    updateSummary();
+  });
+
+  qtyInput.addEventListener('input', function() {
+    updateRowSubtotal(row);
+    updateSummary();
+  });
+}
+
+function updateRowSubtotal(row) {
+  const qty   = getPrice(row.querySelector('.qty-input').value);
+  const price = getPrice(row.querySelector('.price-input').value);
+  row.querySelector('.subtotal-input').value = (qty * price).toFixed(2);
+}
+
+function updateSummary() {
+  let subtotal = 0;
+  document.querySelectorAll('.detail-row:not([style*="display: none"])').forEach(row => {
+    const qty   = getPrice(row.querySelector('.qty-input').value);
+    const price = getPrice(row.querySelector('.price-input').value);
+    subtotal += qty * price;
+  });
+  const tax   = subtotal * 0.15;
+  const total = subtotal + tax;
+  document.getElementById('summary-subtotal').textContent = '$' + subtotal.toFixed(2);
+  document.getElementById('summary-tax').textContent      = '$' + tax.toFixed(2);
+  document.getElementById('summary-total').textContent    = '$' + total.toFixed(2);
+  if (typeof updateChange === 'function') updateChange();
+}
+
+function addRow() {
+  const tbody = document.getElementById('detail-body');
+  const prefix = getFormPrefix();
+  const totalForms = document.querySelector(`input[name="${prefix}-TOTAL_FORMS"]`);
+  const formIdx = parseInt(totalForms.value);
+
+  const newRow = document.createElement('tr');
+  newRow.classList.add('detail-row');
+  newRow.innerHTML = `
+    <td>
+      <select name="${prefix}-${formIdx}-product" class="form-select form-select-sm product-select">
+        ${getProductOptions()}
+      </select>
+    </td>
+    <td>
+      <input type="number" name="${prefix}-${formIdx}-quantity"
+        value="1" class="form-control form-control-sm qty-input" min="1">
+    </td>
+    <td>
+      <div class="input-group input-group-sm">
+        <span class="input-group-text">$</span>
+        <input type="number" name="${prefix}-${formIdx}-unit_price"
+          class="form-control price-input" step="0.01" readonly style="background:#f8fafc;">
+      </div>
+    </td>
+    <td>
+      <div class="input-group input-group-sm">
+        <span class="input-group-text">$</span>
+        <input type="text" class="form-control subtotal-input" readonly
+          value="0.00" style="background:#f0fdf4;font-weight:600;color:#16a34a;">
+      </div>
+    </td>
+    <td class="text-center">
+      <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(this)" title="Quitar">
+        <i class="bi bi-trash3"></i>
+      </button>
+      <input type="hidden" name="${prefix}-${formIdx}-id" value="">
+    </td>
+  `;
+  tbody.appendChild(newRow);
+  totalForms.value = formIdx + 1;
+  initRow(newRow);
+}
+
+function removeRow(btn) {
+  const row = btn.closest('tr');
+  const deleteInput = row.querySelector('input[name$="-DELETE"]');
+  if (deleteInput) {
+    deleteInput.checked = true;
+    row.style.display = 'none';
+  } else {
+    row.remove();
+  }
+  updateSummary();
+}
+</script>
+{% endblock %}

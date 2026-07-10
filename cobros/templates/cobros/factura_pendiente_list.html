@@ -1,0 +1,72 @@
+{% extends 'billing/base.html' %}
+{% block title %}Cobros{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+  <div class="d-flex align-items-center gap-3">
+    <div style="width:44px;height:44px;background:#eff6ff;border-radius:12px;
+                display:flex;align-items:center;justify-content:center;color:#3b82f6;font-size:1.2rem;">
+      <i class="bi bi-cash-coin"></i>
+    </div>
+    <div>
+      <h2 class="mb-0 fw-bold" style="font-size:1.4rem;">Facturas Pendientes
+        <span class="badge bg-primary ms-1" style="font-size:.7rem;">{{ items|length }}</span>
+      </h2>
+      <p class="mb-0 text-muted" style="font-size:.82rem;">Cuentas por cobrar de ventas a crédito</p>
+    </div>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{% url 'billing:invoice_list' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-receipt"></i> Ver todas las facturas
+    </a>
+    <a href="{% url 'cobros:factura_pendiente_export' 'pdf' %}" class="btn btn-danger btn-sm">
+      <i class="bi bi-file-pdf"></i> PDF
+    </a>
+    <a href="{% url 'cobros:factura_pendiente_export' 'excel' %}" class="btn btn-success btn-sm">
+      <i class="bi bi-file-excel"></i> Excel
+    </a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>#</th><th>Cliente</th><th>Fecha</th>
+          <th class="text-end">Total</th>
+          <th class="text-end">Saldo</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for factura in items %}
+        <tr>
+          <td class="fw-semibold text-primary">#{{ factura.id }}</td>
+          <td>{{ factura.customer }}</td>
+          <td style="color:#64748b;font-size:.85rem;">
+            <i class="bi bi-calendar3"></i> {{ factura.invoice_date|date:"d/m/Y" }}
+          </td>
+          <td class="text-end">${{ factura.total }}</td>
+          <td class="text-end fw-bold text-danger">${{ factura.saldo }}</td>
+          <td>
+            <a href="{% url 'cobros:cobro_create' factura.pk %}" class="btn btn-sm btn-primary">
+              <i class="bi bi-plus-lg"></i> Registrar Pago
+            </a>
+            <a href="{% url 'cobros:cobro_historial' factura.pk %}" class="btn btn-sm btn-outline-info">
+              <i class="bi bi-clock-history"></i> Historial
+            </a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6" class="text-center py-5 text-muted">
+            <i class="bi bi-check2-circle" style="font-size:2rem;"></i>
+            <p class="mt-2 mb-0">No hay facturas pendientes de pago.</p>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

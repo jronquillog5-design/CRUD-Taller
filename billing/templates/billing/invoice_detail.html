@@ -1,0 +1,185 @@
+{% extends 'billing/base.html' %}
+{% block title %}Factura #{{ invoice.id }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-11">
+    <div class="card shadow-lg border-0" style="border-radius:16px; overflow:hidden;">
+
+      <!-- Header -->
+      <div class="card-header text-white d-flex justify-content-between align-items-center py-3"
+        style="background: linear-gradient(135deg, #4f8ef7, #3a5bd9);">
+        <div class="d-flex align-items-center gap-3">
+          <div class="bg-white bg-opacity-25 rounded p-2">🧾</div>
+          <div>
+            <h5 class="mb-0 fw-bold">Factura #{{ invoice.id }}</h5>
+            <small class="opacity-75">Detalle de la factura</small>
+          </div>
+        </div>
+        <div class="bg-white bg-opacity-25 rounded-circle p-2">💰</div>
+      </div>
+
+      <div class="card-body p-4" style="background:#f8faff;">
+
+        {% if not invoice.is_active %}
+        <div class="alert alert-secondary d-flex align-items-center gap-2 mb-3" style="border-radius:10px;">
+          <i class="bi bi-slash-circle-fill"></i> Esta factura está <strong>ANULADA</strong>. No se pueden registrar cobros sobre ella.
+        </div>
+        {% elif invoice.payment_method == 'credit' %}
+        <div class="card border-0 shadow-sm p-3 mb-4 d-flex flex-row align-items-center justify-content-between flex-wrap gap-2"
+          style="border-radius:12px; background:#f0f4ff;">
+          <div class="d-flex align-items-center gap-3">
+            {% if invoice.estado == 'PAGADA' %}
+            <span class="badge bg-success" style="font-size:.8rem;">PAGADA</span>
+            {% else %}
+            <span class="badge bg-warning text-dark" style="font-size:.8rem;">PENDIENTE</span>
+            {% endif %}
+            <div>
+              <small class="text-muted d-block">Saldo pendiente</small>
+              <span class="fw-bold fs-5">${{ invoice.saldo }}</span>
+            </div>
+          </div>
+          <a href="{% url 'cobros:cobro_historial' invoice.pk %}" class="btn btn-sm btn-primary">
+            <i class="bi bi-cash-coin"></i> Ver cobros
+          </a>
+        </div>
+        {% endif %}
+
+        <!-- Cliente y Fecha -->
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <div class="card border-0 shadow-sm p-3" style="border-radius:12px; background:#f0f4ff;">
+              <label class="fw-bold mb-2">👤 Cliente</label>
+              <div class="input-group">
+                <span class="input-group-text" style="border-radius:10px 0 0 10px; background:#eef3ff; border:1px solid #dde3f0;">👤</span>
+                <div class="form-control bg-light" style="border-radius:0 10px 10px 0;">{{ invoice.customer.first_name }} {{ invoice.customer.last_name }}</div>
+              </div>
+              <div class="mt-2 input-group">
+                <span class="input-group-text" style="border-radius:10px 0 0 10px; background:#eef3ff; border:1px solid #dde3f0;">🪪</span>
+                <div class="form-control bg-light" style="border-radius:0 10px 10px 0;">{{ invoice.customer.dni }}</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="card border-0 shadow-sm p-3" style="border-radius:12px; background:#f0f4ff;">
+              <label class="fw-bold mb-2">📅 Fecha</label>
+              <div class="input-group">
+                <span class="input-group-text" style="border-radius:10px 0 0 10px; background:#eef3ff; border:1px solid #dde3f0;">📅</span>
+                <div class="form-control bg-light" style="border-radius:0 10px 10px 0;">{{ invoice.invoice_date|date:"d/m/Y H:i" }}</div>
+              </div>
+              <div class="mt-2 input-group">
+                <span class="input-group-text" style="border-radius:10px 0 0 10px; background:#eef3ff; border:1px solid #dde3f0;">🔢</span>
+                <div class="form-control bg-light" style="border-radius:0 10px 10px 0;">Factura #{{ invoice.id }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabla de detalles -->
+        <h6 class="fw-bold mb-3">📋 Detalle De Factura</h6>
+        <div class="card border-0 shadow-sm mb-4" style="border-radius:12px; overflow:hidden;">
+          <table class="table table-hover mb-0">
+            <thead style="background: linear-gradient(135deg, #4f8ef7, #3a5bd9);">
+              <tr class="text-white">
+                <th class="py-3">Producto</th>
+                <th class="py-3 text-center" style="width:100px;">Cant.</th>
+                <th class="py-3 text-end" style="width:150px;">Precio Unitario</th>
+                <th class="py-3 text-end" style="width:150px;">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for detail in invoice.details.all %}
+              <tr>
+                <td class="py-2">{{ detail.product.name }}</td>
+                <td class="py-2 text-center">{{ detail.quantity }}</td>
+                <td class="py-2 text-end">${{ detail.unit_price }}</td>
+                <td class="py-2 text-end">${{ detail.subtotal }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="3" class="text-end fw-bold py-2">Subtotal:</td>
+                <td class="text-end py-2">${{ invoice.subtotal }}</td>
+              </tr>
+              <tr>
+                <td colspan="3" class="text-end fw-bold py-2">IVA (15%):</td>
+                <td class="text-end py-2">${{ invoice.tax }}</td>
+              </tr>
+              <tr style="background:#fff8e1;">
+                <td colspan="3" class="text-end fw-bold py-2 fs-5">TOTAL:</td>
+                <td class="text-end fw-bold py-2 fs-5 text-primary">${{ invoice.total }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Método de pago -->
+        <div class="card border-0 shadow-sm p-3 mb-3" style="border-radius:12px; background:#f0f4ff;">
+          <h6 class="fw-bold mb-3">💳 Método de Pago</h6>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label fw-semibold text-muted small">Forma de Pago</label>
+              <div class="fw-bold">{{ invoice.get_payment_method_display }}</div>
+            </div>
+
+            {% if invoice.payment_method == 'cash' %}
+            <div class="col-md-4">
+              <label class="form-label fw-semibold text-muted small">Monto Recibido</label>
+              <div class="fw-bold">${{ invoice.cash_received|default:"—" }}</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold text-muted small">Vuelto</label>
+              <div class="fw-bold text-success">${{ invoice.cash_change|default:"—" }}</div>
+            </div>
+
+            {% elif invoice.payment_method == 'card' %}
+            <div class="col-md-4">
+              <label class="form-label fw-semibold text-muted small">Tipo de Tarjeta</label>
+              <div class="fw-bold">{{ invoice.get_card_type_display|default:"—" }}</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold text-muted small">Número</label>
+              <div class="fw-bold">**** **** **** {{ invoice.card_last4|default:"—" }}</div>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold text-muted small">Titular</label>
+              <div class="fw-bold">{{ invoice.card_holder_name|default:"—" }}</div>
+            </div>
+
+            {% elif invoice.payment_method == 'paypal' %}
+            <div class="col-md-5">
+              <label class="form-label fw-semibold text-muted small">Correo PayPal</label>
+              <div class="fw-bold">{{ invoice.paypal_email|default:"—" }}</div>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label fw-semibold text-muted small">ID de Transacción</label>
+              <div class="fw-bold" style="font-size:0.85rem;">{{ invoice.paypal_order_id|default:"—" }}</div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Footer -->
+      <div class="card-footer d-flex gap-2 p-3" style="background:#f8faff;">
+        <a href="{% url 'billing:invoice_list' %}" class="btn btn-outline-secondary px-4"
+          style="border-radius:10px;">
+          ✕ Volver
+        </a>
+        <a href="{% url 'billing:invoice_delete' invoice.pk %}" class="btn btn-danger px-4"
+          style="border-radius:10px;">
+          🗑️ Eliminar
+        </a>
+        {% if invoice.is_active %}
+        <a href="{% url 'billing:invoice_annul' invoice.pk %}" class="btn btn-outline-warning px-4"
+          style="border-radius:10px;">
+          🚫 Anular
+        </a>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

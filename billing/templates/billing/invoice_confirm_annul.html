@@ -1,0 +1,22 @@
+{% extends 'billing/base.html' %}
+{% block title %}Anular Factura{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card shadow border-warning">
+      <div class="card-header bg-warning text-dark"><h4>Anular Factura</h4></div>
+      <div class="card-body">
+        <p>¿Está seguro que desea anular <strong>{{ object }}</strong>?</p>
+        <p class="text-muted" style="font-size:.85rem;">
+          Una vez anulada, la factura ya no podrá recibir cobros.
+        </p>
+        <form method="post">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-warning">Sí, deseo anular</button>
+          <a href="{% url 'billing:invoice_detail' object.pk %}" class="btn btn-secondary">Cancelar</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

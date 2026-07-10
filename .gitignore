@@ -1,0 +1,31 @@
+# Entorno virtual
+ent_sales_a1/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Django
+*.sqlite3
+*.sqlite3-journal
+media/
+staticfiles/
+
+# Archivos sueltos de subida (no son parte del código fuente)
+/products/
+
+# Variables de entorno / secretos
+.env
+*.env
+
+# Editores / IDE
+.vscode/
+.idea/
+*.swp
+
+# Sistema operativo
+.DS_Store
+Thumbs.db

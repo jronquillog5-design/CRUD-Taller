@@ -1,0 +1,55 @@
+{% extends 'billing/base.html' %}
+{% block title %}Editar Usuario{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center gap-3 mb-4">
+  <div style="width:44px;height:44px;background:#eff6ff;border-radius:12px;
+              display:flex;align-items:center;justify-content:center;color:#2563eb;font-size:1.2rem;">
+    <i class="bi bi-person-circle"></i>
+  </div>
+  <div>
+    <h2 class="mb-0 fw-bold" style="font-size:1.4rem;">Editar Usuario: {{ object.username }}</h2>
+    <p class="mb-0 text-muted" style="font-size:.82rem;">Actualiza los datos y roles de la cuenta</p>
+  </div>
+  <a href="{% url 'security:user_list' %}" class="btn btn-outline-secondary btn-sm ms-auto">
+    <i class="bi bi-arrow-left"></i> Volver
+  </a>
+</div>
+<div class="card shadow-sm">
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+      <div class="mb-3">
+        <label class="form-label fw-semibold">{{ field.label }}</label>
+        {% if field.field.widget.input_type == 'checkbox' and field.name != 'is_active' and field.name != 'is_staff' %}
+          <div style="max-height:200px; overflow-y:auto; border:1px solid #dee2e6; padding:8px; border-radius:4px;">
+            {{ field }}
+          </div>
+        {% elif field.field.widget.input_type == 'checkbox' %}
+          <div class="form-check">
+            <input type="checkbox" name="{{ field.html_name }}"
+                   class="form-check-input {% if field.errors %}is-invalid{% endif %}"
+                   {% if field.value %}checked{% endif %}>
+            {% for error in field.errors %}
+            <div class="invalid-feedback">{{ error }}</div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <input type="{{ field.field.widget.input_type }}"
+                 name="{{ field.html_name }}"
+                 class="form-control {% if field.errors %}is-invalid{% endif %}"
+                 {% if field.value %}value="{{ field.value }}"{% endif %}>
+          {% for error in field.errors %}
+          <div class="invalid-feedback">{{ error }}</div>
+          {% endfor %}
+        {% endif %}
+      </div>
+      {% endfor %}
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-warning">Guardar Cambios</button>
+        <a href="{% url 'security:user_list' %}" class="btn btn-secondary">Cancelar</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,261 @@
+{% extends 'billing/base.html' %}
+{% block title %}Matriz de Roles y Permisos{% endblock %}
+{% block content %}
+
+<div class="d-flex align-items-center gap-3 mb-4">
+  <div style="width:44px;height:44px;background:#eff6ff;border-radius:12px;
+              display:flex;align-items:center;justify-content:center;color:#2563eb;font-size:1.2rem;">
+    <i class="bi bi-grid-3x3-gap"></i>
+  </div>
+  <div>
+    <h2 class="mb-0 fw-bold" style="font-size:1.4rem;">Matriz de Roles y Permisos</h2>
+    <p class="mb-0 text-muted" style="font-size:.82rem;">
+      Todos los roles y todos los permisos disponibles. Usa los interruptores de la intersección
+      para conceder un permiso a un rol; usa los encabezados para asignar en bloque.
+    </p>
+  </div>
+  <a href="{% url 'security:group_list' %}" class="btn btn-outline-secondary btn-sm ms-auto">
+    <i class="bi bi-arrow-left"></i> Volver a Roles
+  </a>
+</div>
+
+{% csrf_token %}
+
+<div class="card mb-3">
+  <div class="card-body p-3">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <div style="min-width:200px;">
+        <select id="filter-grupo" class="form-select form-select-sm">
+          <option value="">— Todos los roles —</option>
+          {% for row in rows %}
+          <option value="{{ row.group.name }}">{{ row.group.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="min-width:200px;">
+        <select id="filter-modulo" class="form-select form-select-sm">
+          <option value="">— Todos los módulos —</option>
+          {% for module in modules %}
+          <option value="module-{{ forloop.counter0 }}">{{ module.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <a href="{% url 'security:group_create' %}" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg"></i> Nuevo Rol
+      </a>
+      <button type="button" class="btn btn-outline-secondary btn-sm" onclick="exportMatrixJson()">
+        <i class="bi bi-download"></i> Exportar JSON
+      </button>
+      <div class="d-flex align-items-center gap-3 ms-auto" style="font-size:.78rem;">
+        <span><span class="badge-dot" style="background:#16a34a;"></span> Acceso total</span>
+        <span><span class="badge-dot" style="background:#f59e0b;"></span> Acceso parcial</span>
+        <span><span class="badge-dot" style="background:#cbd5e1;"></span> Sin acceso</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body p-0">
+    <div class="table-responsive" style="max-height:70vh;">
+      <table class="table table-sm table-hover mb-0 matrix-table">
+        <thead>
+          <tr>
+            <th class="matrix-corner" rowspan="2">Rol / Permiso</th>
+            {% for module in modules %}
+            <th colspan="{{ module.actions|length }}" class="text-center module-header"
+                data-module="module-{{ forloop.counter0 }}">
+              <div class="d-flex align-items-center justify-content-center gap-1">
+                <input type="checkbox" class="module-toggle" title="Asignar/quitar todo el módulo a todos los roles"
+                       data-module="module-{{ forloop.counter0 }}">
+                <span>{{ module.label }}</span>
+              </div>
+              <span class="badge bg-secondary" style="font-size:.6rem;">{{ module.app_label }}</span>
+            </th>
+            {% endfor %}
+          </tr>
+          <tr>
+            {% for module in modules %}
+              {% for action in module.actions %}
+              <th class="text-center action-header" data-module="module-{{ forloop.parentloop.counter0 }}"
+                  style="min-width:76px;">
+                <div class="d-flex flex-column align-items-center gap-1">
+                  <input type="checkbox" class="action-toggle" title="Asignar/quitar este permiso a todos los roles"
+                         data-permission="{{ action.permission.id }}">
+                  <span style="font-size:.72rem;">{{ action.label }}</span>
+                </div>
+              </th>
+              {% endfor %}
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr class="matrix-row">
+            <td class="matrix-role-cell">
+              <div class="fw-semibold group-name">{{ row.group.name }}</div>
+              <span class="badge access-badge" data-total="{{ total_permissions }}">
+                {{ row.granted_count }}/{{ total_permissions }}
+              </span>
+              <div class="mt-1">
+                <a href="{% url 'security:group_update' row.group.pk %}" class="btn btn-sm btn-outline-warning py-0 px-1" title="Editar rol">
+                  <i class="bi bi-pencil"></i>
+                </a>
+                <a href="{% url 'security:group_delete' row.group.pk %}" class="btn btn-sm btn-outline-danger py-0 px-1" title="Eliminar rol">
+                  <i class="bi bi-trash3"></i>
+                </a>
+              </div>
+            </td>
+            {% for cell in row.cells %}
+            <td class="text-center matrix-cell-td" data-module="module-{{ cell.module_index }}">
+              <input type="checkbox" class="form-check-input matrix-cell"
+                     data-group="{{ row.group.pk }}"
+                     data-permission="{{ cell.permission_id }}"
+                     data-codename="{{ cell.codename }}"
+                     {% if cell.checked %}checked{% endif %}>
+            </td>
+            {% endfor %}
+          </tr>
+          {% empty %}
+          <tr><td colspan="99" class="text-center py-4">No hay roles registrados.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<style>
+  .matrix-table thead th {
+    position: sticky; top: 0; background: #1e293b; color: #fff; z-index: 2;
+    border-color: #334155;
+  }
+  .matrix-table thead tr:first-child th { top: 0; }
+  .matrix-table thead tr:last-child th { top: 41px; }
+  .matrix-corner {
+    position: sticky; left: 0; z-index: 3; background: #1e293b; min-width: 170px;
+  }
+  .matrix-role-cell {
+    position: sticky; left: 0; background: #fff; z-index: 1;
+    border-right: 1px solid #e2e8f0; white-space: nowrap;
+  }
+  .matrix-row:hover .matrix-role-cell { background: #f8fafc; }
+  .matrix-cell-td { vertical-align: middle; }
+  .badge-dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 3px;
+  }
+  .access-badge { background: #cbd5e1; color: #334155; }
+  .access-badge.full { background: #16a34a; color: #fff; }
+  .access-badge.partial { background: #f59e0b; color: #fff; }
+</style>
+
+<script>
+(function() {
+  const csrftoken = document.querySelector('input[name=csrfmiddlewaretoken]').value;
+  const toggleUrl = "{% url 'security:permission_matrix_toggle' %}";
+
+  function updateRowBadge(row) {
+    const badge = row.querySelector('.access-badge');
+    const total = parseInt(badge.dataset.total, 10);
+    const checked = row.querySelectorAll('.matrix-cell:checked').length;
+    badge.textContent = checked + '/' + total;
+    badge.classList.remove('full', 'partial');
+    if (checked === total && total > 0) {
+      badge.classList.add('full');
+    } else if (checked > 0) {
+      badge.classList.add('partial');
+    }
+  }
+
+  function toggleCell(checkbox, onDone) {
+    fetch(toggleUrl, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': csrftoken,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: `group_id=${checkbox.dataset.group}&permission_id=${checkbox.dataset.permission}&checked=${checkbox.checked}`,
+    })
+    .then(r => { if (!r.ok) throw new Error('request failed'); return r.json(); })
+    .then(() => { if (onDone) onDone(); })
+    .catch(() => {
+      checkbox.checked = !checkbox.checked;
+      alert('No se pudo actualizar el permiso. Intenta nuevamente.');
+    });
+  }
+
+  document.querySelectorAll('.matrix-cell').forEach(cb => {
+    cb.addEventListener('change', function() {
+      toggleCell(this, () => updateRowBadge(this.closest('tr')));
+    });
+  });
+
+  document.querySelectorAll('.action-toggle').forEach(headerCb => {
+    headerCb.addEventListener('change', function() {
+      const permId = this.dataset.permission;
+      document.querySelectorAll(`.matrix-cell[data-permission="${permId}"]`).forEach(cb => {
+        if (cb.checked !== headerCb.checked) {
+          cb.checked = headerCb.checked;
+          toggleCell(cb, () => updateRowBadge(cb.closest('tr')));
+        }
+      });
+    });
+  });
+
+  document.querySelectorAll('.module-toggle').forEach(headerCb => {
+    headerCb.addEventListener('change', function() {
+      const moduleKey = this.dataset.module;
+      const actionCbs = document.querySelectorAll(`.action-header[data-module="${moduleKey}"] .action-toggle`);
+      actionCbs.forEach(actionCb => {
+        const permId = actionCb.dataset.permission;
+        document.querySelectorAll(`.matrix-cell[data-permission="${permId}"]`).forEach(cb => {
+          if (cb.checked !== headerCb.checked) {
+            cb.checked = headerCb.checked;
+            toggleCell(cb, () => updateRowBadge(cb.closest('tr')));
+          }
+        });
+      });
+    });
+  });
+
+  document.getElementById('filter-grupo').addEventListener('change', function() {
+    const selected = this.value;
+    document.querySelectorAll('.matrix-row').forEach(row => {
+      const name = row.querySelector('.group-name').textContent.trim();
+      row.style.display = (!selected || name === selected) ? '' : 'none';
+    });
+  });
+
+  document.getElementById('filter-modulo').addEventListener('change', function() {
+    const selected = this.value;
+    document.querySelectorAll('.module-header').forEach(th => {
+      const moduleKey = th.dataset.module;
+      const visible = !selected || moduleKey === selected;
+      th.style.display = visible ? '' : 'none';
+      document.querySelectorAll(`[data-module="${moduleKey}"]`).forEach(el => {
+        el.style.display = visible ? '' : 'none';
+      });
+    });
+  });
+
+  window.exportMatrixJson = function() {
+    const data = [];
+    document.querySelectorAll('.matrix-row').forEach(row => {
+      const groupName = row.querySelector('.group-name').textContent.trim();
+      const permisos = {};
+      row.querySelectorAll('.matrix-cell').forEach(cb => {
+        permisos[cb.dataset.codename] = cb.checked;
+      });
+      data.push({ rol: groupName, permisos: permisos });
+    });
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'matriz_roles_permisos.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+})();
+</script>
+{% endblock %}

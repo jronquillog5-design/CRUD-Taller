@@ -1,0 +1,176 @@
+================================================================
+REFERENCIA DE DJANGO ORM - Sistema de Ventas y Compras
+================================================================
+Todos los ejemplos usan los modelos reales de este proyecto.
+Para probarlos: python manage.py shell
+
+from billing.models import Brand, ProductGroup, Supplier, Product, Customer, CustomerProfile, Invoice, InvoiceDetail
+from purchasing.models import Purchase, PurchaseDetail
+from decimal import Decimal
+
+
+----------------------------------------------------------------
+1. CREATE (crear registros)
+----------------------------------------------------------------
+
+samsung = Brand.objects.create(name='Samsung', description='Electrónicos')
+electronics = ProductGroup.objects.create(name='Electrónicos')
+proveedor = Supplier.objects.create(name='TechDist', email='info@tech.com')
+
+producto = Product.objects.create(
+    name='Galaxy S24', brand=samsung, group=electronics,
+    unit_price=999.99, stock=50
+)
+producto.suppliers.add(proveedor)              # M2M: agregar relación
+
+cliente = Customer.objects.create(
+    dni='0912345678', first_name='Juan', last_name='Pérez'
+)
+perfil = CustomerProfile.objects.create(
+    customer=cliente, taxpayer_type='ruc', payment_terms='credit_30', credit_limit=5000
+)
+
+factura = Invoice.objects.create(customer=cliente)
+detalle = InvoiceDetail.objects.create(
+    invoice=factura, product=producto, quantity=2, unit_price=producto.unit_price
+)
+# InvoiceDetail.save() calcula subtotal automáticamente (quantity * unit_price)
+
+compra = Purchase.objects.create(supplier=proveedor, document_number='FAC-001')
+detalle_compra = PurchaseDetail.objects.create(
+    purchase=compra, product=producto, quantity=10, unit_cost=700.00
+)
+# PurchaseDetail.save() calcula subtotal automáticamente (quantity * unit_cost)
+
+
+----------------------------------------------------------------
+2. READ (consultar registros)
+----------------------------------------------------------------
+
+Brand.objects.all()                                    # Todos los registros
+Brand.objects.get(name='Samsung')                       # Un solo registro (falla si hay 0 o más de 1)
+Product.objects.filter(unit_price__gt=500)               # Precio mayor a 500
+Product.objects.filter(unit_price__range=(100, 500))      # Precio entre 100 y 500
+Product.objects.filter(name__icontains='galaxy')          # Contiene "galaxy" (sin distinguir mayúsculas)
+Product.objects.exclude(stock=0)                          # Excluir productos sin stock
+Product.objects.order_by('-unit_price')                   # Ordenar por precio descendente
+Product.objects.count()                                   # Contar registros
+Product.objects.filter(stock=0).exists()                  # ¿Existe al menos uno?
+
+Invoice.objects.filter(invoice_date__year=2026)            # Facturas del año 2026
+Purchase.objects.filter(purchase_date__range=(desde, hasta))  # Compras en un rango de fechas
+
+# Lookups más usados:
+#   exact, iexact, contains, icontains, startswith, endswith,
+#   gt, gte, lt, lte, in, range, isnull, year, month, day, regex
+
+
+----------------------------------------------------------------
+3. UPDATE (actualizar registros)
+----------------------------------------------------------------
+
+marca = Brand.objects.get(name='Samsung')
+marca.description = 'Actualizado'
+marca.save()                                              # Actualiza un solo objeto
+
+Product.objects.filter(stock=0).update(is_active=False)    # Actualización masiva (sin instanciar objetos)
+
+producto = Product.objects.get(name='Galaxy S24')
+producto.suppliers.add(otro_proveedor)                     # M2M: agregar
+producto.suppliers.remove(otro_proveedor)                  # M2M: quitar
+producto.suppliers.clear()                                 # M2M: quitar todos
+producto.suppliers.set([proveedor])                        # M2M: reemplazar todos
+
+# F(): referencia el valor actual del campo en la base de datos (evita race conditions)
+from django.db.models import F
+Product.objects.filter(pk=producto.pk).update(stock=F('stock') - 5)   # Restar stock (venta)
+Product.objects.filter(pk=producto.pk).update(stock=F('stock') + 10)  # Sumar stock (compra)
+Product.objects.update(unit_price=F('unit_price') * Decimal('1.10'))  # Subir todos los precios 10%
+
+
+----------------------------------------------------------------
+4. DELETE (eliminar registros)
+----------------------------------------------------------------
+
+Brand.objects.get(name='Nike').delete()                    # Eliminar un registro
+Product.objects.filter(is_active=False).delete()           # Eliminar varios
+producto.suppliers.remove(proveedor)                       # Solo quita la relación M2M, no borra el proveedor
+
+# on_delete usados en este proyecto:
+#   PROTECT  -> impide borrar el padre si tiene hijos (Brand, Supplier, Product, Customer en Invoice/Purchase)
+#   CASCADE  -> borra los hijos junto con el padre (InvoiceDetail, PurchaseDetail, CustomerProfile)
+
+
+----------------------------------------------------------------
+5. RELACIONES
+----------------------------------------------------------------
+
+# ForeignKey (muchos a uno)
+producto.brand.name                                        # Acceder al padre
+samsung.products.all()                                      # Acceder a los hijos (related_name='products')
+
+# ManyToMany
+producto.suppliers.all()
+proveedor.products.all()
+Product.objects.filter(suppliers__name='TechDist')           # Filtrar por relación M2M
+
+# OneToOne
+cliente.profile.credit_limit
+perfil.customer.full_name
+
+# Relación entre apps (purchasing reutiliza billing)
+proveedor.purchases.all()                                    # Compras de un proveedor (related_name='purchases')
+producto.purchase_details.all()                               # Líneas de compra de un producto
+producto.invoice_details.all()                                # Líneas de factura de un producto
+
+
+----------------------------------------------------------------
+6. Q() y F() - condiciones complejas
+----------------------------------------------------------------
+
+from django.db.models import Q, F
+
+Product.objects.filter(Q(brand__name='Samsung') | Q(unit_price__gt=1000))   # OR
+Product.objects.filter(Q(is_active=True) & Q(stock__gt=0))                  # AND
+Product.objects.filter(~Q(brand__name='Samsung'))                           # NOT
+
+
+----------------------------------------------------------------
+7. AGREGACIONES (Count, Sum, Avg, Max, Min)
+----------------------------------------------------------------
+
+from django.db.models import Count, Sum, Avg, Max, Min
+
+Product.objects.aggregate(promedio=Avg('unit_price'))
+Product.objects.aggregate(max=Max('unit_price'), min=Min('unit_price'))
+Invoice.objects.filter(customer__dni='0912345678').aggregate(total=Sum('total'))
+
+# annotate(): agrega un campo calculado a CADA fila del queryset
+Brand.objects.annotate(n=Count('products')).values('name', 'n')
+
+# values() + annotate(): agrupar (como GROUP BY en SQL)
+# Usado en purchasing/views.py -> purchase_report()
+PurchaseDetail.objects.values('product__name').annotate(avg_cost=Avg('unit_cost'))
+
+
+----------------------------------------------------------------
+8. OPTIMIZACIÓN DE CONSULTAS
+----------------------------------------------------------------
+
+# select_related(): para ForeignKey / OneToOne -> hace un JOIN, 1 sola consulta
+Invoice.objects.select_related('customer').all()
+Purchase.objects.select_related('supplier').all()
+
+# prefetch_related(): para ManyToMany / relaciones inversas -> evita el problema N+1
+Invoice.objects.select_related('customer').prefetch_related('details__product')
+Purchase.objects.select_related('supplier').prefetch_related('details__product')
+
+
+----------------------------------------------------------------
+9. distinct()
+----------------------------------------------------------------
+
+# Usado en billing/views.py (filter_products, filter_customers) y
+# purchasing/views.py (filter_purchases) para evitar filas repetidas
+# cuando se filtra por una relación ManyToMany.
+Product.objects.filter(suppliers__name__icontains='tech').distinct()

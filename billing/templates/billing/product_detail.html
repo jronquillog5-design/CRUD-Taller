@@ -1,0 +1,150 @@
+{% extends 'billing/base.html' %}
+{% load static %}
+{% block title %}Detalle - {{ product.name }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-10">
+    <div class="card shadow-lg border-0" style="border-radius:16px; overflow:hidden;">
+
+      <!-- Header -->
+      <div class="card-header text-white d-flex justify-content-between align-items-center py-3"
+        style="background: linear-gradient(135deg, #4f8ef7, #3a5bd9);">
+        <div class="d-flex align-items-center gap-3">
+          <div class="bg-white bg-opacity-25 rounded p-2">🛍️</div>
+          <div>
+            <h5 class="mb-0 fw-bold">{{ product.name }}</h5>
+            <small class="opacity-75">Detalle del producto</small>
+          </div>
+        </div>
+        <div class="bg-white bg-opacity-25 rounded-circle p-2">📦</div>
+      </div>
+
+      <div class="card-body p-4" style="background:#f8faff;">
+        <div class="row g-4">
+
+          <!-- Columna izquierda -->
+          <div class="col-md-4">
+
+            <!-- Foto -->
+            <div class="card border-0 shadow-sm mb-3" style="border-radius:12px; overflow:hidden;">
+              <div class="p-3 text-center"
+                style="background:#eef3ff; min-height:220px; display:flex; align-items:center; justify-content:center; border:2px dashed #4f8ef7; border-radius:12px;">
+                {% if product.photo %}
+                <img src="{{ product.photo.url }}" class="img-fluid rounded" style="max-height:200px; object-fit:contain;">
+                {% else %}
+                <img src="{% static 'billing/img/no-photo.png' %}" class="img-fluid rounded" style="max-height:200px; object-fit:contain;">
+                {% endif %}
+              </div>
+            </div>
+
+            <!-- Balance -->
+            <div class="card border-0 shadow-sm mb-3" style="border-radius:12px; background:#eef3ff;">
+              <div class="card-body d-flex align-items-center gap-3 py-3">
+                <div class="rounded-circle bg-primary bg-opacity-10 p-2 text-primary fs-4">$</div>
+                <div>
+                  <small class="text-muted">Balance disponible</small>
+                  <div class="fw-bold fs-4 text-primary">${{ product.balance }}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Descripción -->
+            <div>
+              <label class="fw-bold mb-1">Descripción</label>
+              <div class="form-control bg-light" style="border-radius:10px; min-height:80px;">
+                {{ product.description|default:"—" }}
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Columna derecha -->
+          <div class="col-md-8">
+            <div class="row g-3">
+
+              <div class="col-12">
+                <label class="fw-bold mb-1">Nombre del producto</label>
+                <div class="form-control bg-light" style="border-radius:10px;">{{ product.name }}</div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="fw-bold mb-1">Marca</label>
+                <div class="input-group">
+                  <span class="input-group-text" style="border-radius:10px 0 0 10px; background:#eef3ff;">🏷️</span>
+                  <div class="form-control bg-light" style="border-radius:0 10px 10px 0;">{{ product.brand.name }}</div>
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="fw-bold mb-1">Grupo</label>
+                <div class="input-group">
+                  <span class="input-group-text" style="border-radius:10px 0 0 10px; background:#eef3ff;">🏷️</span>
+                  <div class="form-control bg-light" style="border-radius:0 10px 10px 0;">{{ product.group.name }}</div>
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="fw-bold mb-1">Precio unitario</label>
+                <div class="input-group">
+                  <span class="input-group-text" style="border-radius:10px 0 0 10px; background:#eef3ff;">$</span>
+                  <div class="form-control bg-light" style="border-radius:0 10px 10px 0;">{{ product.unit_price }}</div>
+                </div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="fw-bold mb-1">Stock</label>
+                <div class="input-group">
+                  <span class="input-group-text" style="border-radius:10px 0 0 10px; background:#eef3ff;">📦</span>
+                  <div class="form-control bg-light" style="border-radius:0 10px 10px 0;">{{ product.stock }}</div>
+                </div>
+              </div>
+
+              <div class="col-12">
+                <label class="fw-bold mb-1">Proveedores</label>
+                <div class="form-control bg-light" style="border-radius:10px; min-height:80px;">
+                  {% for s in product.suppliers.all %}
+                  <span class="badge bg-info me-1">{{ s.name }}</span>
+                  {% empty %}
+                  <span class="text-muted">—</span>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <div class="col-12">
+                <label class="fw-bold mb-1">Estado</label>
+                <div class="card border-0 shadow-sm p-3 d-flex flex-row align-items-center justify-content-between"
+                  style="border-radius:12px; background:#f0f4ff;">
+                  <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-circle {% if product.is_active %}bg-primary{% else %}bg-secondary{% endif %} text-white d-flex align-items-center justify-content-center"
+                      style="width:32px; height:32px;">✓</div>
+                    <div>
+                      <div class="fw-bold">Producto {% if product.is_active %}activo{% else %}inactivo{% endif %}</div>
+                      <small class="text-muted">El producto {% if not product.is_active %}no {% endif %}estará disponible para la venta</small>
+                    </div>
+                  </div>
+                  <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" {% if product.is_active %}checked{% endif %} disabled style="font-size:1.5rem;">
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="card-footer d-flex gap-2 p-3" style="background:#f8faff;">
+        <a href="{% url 'billing:product_update' product.pk %}" class="btn btn-warning px-4" style="border-radius:10px;">
+          ✏️ Editar
+        </a>
+        <a href="{% url 'billing:product_list' %}" class="btn btn-outline-secondary px-4" style="border-radius:10px;">
+          ✕ Volver
+        </a>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

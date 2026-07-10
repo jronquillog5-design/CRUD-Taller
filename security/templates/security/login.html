@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Iniciar Sesión — Sistema de Ventas</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      display: flex;
+      min-height: 100vh;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #f1f5f9;
+    }
+
+    /* ── Left panel ── */
+    .l-panel {
+      width: 46%;
+      background: #0f172a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 56px 48px;
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    /* Decorative blobs */
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(60px);
+      opacity: .15;
+    }
+    .blob-1 { width: 340px; height: 340px; background: #3b82f6; top: -80px; left: -80px; }
+    .blob-2 { width: 260px; height: 260px; background: #6366f1; bottom: -60px; right: -60px; }
+    .blob-3 { width: 180px; height: 180px; background: #0ea5e9; top: 50%; left: 55%; transform: translate(-50%,-50%); }
+
+    .l-content { position: relative; z-index: 1; text-align: center; max-width: 380px; }
+    .brand-icon {
+      width: 72px; height: 72px;
+      background: #3b82f6;
+      border-radius: 20px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem; color: white;
+      margin: 0 auto 24px;
+      box-shadow: 0 8px 32px rgba(59,130,246,.4);
+    }
+    .brand-name { font-size: 2rem; font-weight: 800; color: white; margin: 0 0 8px; }
+    .brand-sub  { color: #64748b; font-size: .95rem; margin: 0 0 40px; }
+
+    /* Stats showcase */
+    .showcase-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .showcase-item {
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: left;
+    }
+    .showcase-item .s-icon {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; margin-bottom: 10px;
+    }
+    .showcase-item .s-label { font-size: .72rem; color: #64748b; }
+    .showcase-item .s-title { font-size: .9rem; font-weight: 600; color: #e2e8f0; }
+
+    /* ── Right panel ── */
+    .r-panel {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 40px;
+    }
+    .form-wrap { width: 100%; max-width: 420px; }
+
+    .form-wrap h2 {
+      font-size: 1.75rem; font-weight: 800;
+      color: #1e293b; margin: 0 0 6px;
+    }
+    .form-wrap .subtitle { color: #64748b; font-size: .9rem; margin: 0 0 32px; }
+
+    .form-group { margin-bottom: 18px; }
+    .form-group label {
+      display: block;
+      font-size: .82rem; font-weight: 600;
+      color: #374151; margin-bottom: 6px;
+    }
+    .input-icon-wrap { position: relative; }
+    .input-icon-wrap .i-icon {
+      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+      color: #94a3b8; font-size: 1rem; pointer-events: none;
+    }
+    .input-icon-wrap input {
+      width: 100%;
+      padding: 11px 14px 11px 40px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 11px;
+      font-size: .9rem;
+      color: #1e293b;
+      outline: none;
+      transition: border-color .15s, box-shadow .15s;
+      background: white;
+    }
+    .input-icon-wrap input:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59,130,246,.12);
+    }
+    .input-icon-wrap input.is-invalid { border-color: #ef4444; }
+    .error-text { color: #ef4444; font-size: .78rem; margin-top: 4px; }
+
+    .btn-login {
+      width: 100%;
+      padding: 12px;
+      background: #3b82f6;
+      color: white;
+      border: none;
+      border-radius: 11px;
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s, box-shadow .15s, transform .1s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-login:hover {
+      background: #2563eb;
+      box-shadow: 0 4px 16px rgba(59,130,246,.35);
+      transform: translateY(-1px);
+    }
+    .btn-login:active { transform: translateY(0); }
+
+    .divider { text-align: center; margin: 22px 0; color: #94a3b8; font-size: .82rem; position: relative; }
+    .divider::before, .divider::after {
+      content: '';
+      position: absolute; top: 50%;
+      width: calc(50% - 30px);
+      height: 1px; background: #e2e8f0;
+    }
+    .divider::before { left: 0; }
+    .divider::after  { right: 0; }
+
+    .footer-link { text-align: center; font-size: .85rem; color: #64748b; margin-top: 24px; }
+    .footer-link a { color: #3b82f6; font-weight: 600; text-decoration: none; }
+    .footer-link a:hover { text-decoration: underline; }
+
+    .error-banner {
+      background: #fef2f2; border: 1px solid #fecaca;
+      color: #b91c1c; border-radius: 10px;
+      padding: 12px 16px; font-size: .85rem; margin-bottom: 20px;
+      display: flex; align-items: flex-start; gap: 10px;
+    }
+    .pending-banner {
+      background: #fffbeb; border: 1px solid #fde68a;
+      color: #92400e; border-radius: 10px;
+      padding: 12px 16px; font-size: .85rem; margin-bottom: 20px;
+      display: flex; align-items: flex-start; gap: 10px;
+    }
+
+    @media (max-width: 768px) {
+      .l-panel { display: none; }
+      .r-panel { padding: 32px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Left decorative panel ── -->
+<div class="l-panel">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+
+  <div class="l-content">
+    <div class="brand-icon"><i class="bi bi-shop-window"></i></div>
+    <h1 class="brand-name">SalesSystem</h1>
+    <p class="brand-sub">Plataforma de ventas y facturación empresarial</p>
+
+    <div class="showcase-grid">
+      <div class="showcase-item">
+        <div class="s-icon" style="background:rgba(59,130,246,.2);color:#60a5fa;">
+          <i class="bi bi-receipt"></i>
+        </div>
+        <div class="s-label">Facturación</div>
+        <div class="s-title">Rápida y fácil</div>
+      </div>
+      <div class="showcase-item">
+        <div class="s-icon" style="background:rgba(16,185,129,.2);color:#34d399;">
+          <i class="bi bi-box-seam"></i>
+        </div>
+        <div class="s-label">Inventario</div>
+        <div class="s-title">Control total</div>
+      </div>
+      <div class="showcase-item">
+        <div class="s-icon" style="background:rgba(251,191,36,.2);color:#fbbf24;">
+          <i class="bi bi-people"></i>
+        </div>
+        <div class="s-label">Clientes</div>
+        <div class="s-title">Gestión completa</div>
+      </div>
+      <div class="showcase-item">
+        <div class="s-icon" style="background:rgba(168,85,247,.2);color:#c084fc;">
+          <i class="bi bi-graph-up-arrow"></i>
+        </div>
+        <div class="s-label">Reportes</div>
+        <div class="s-title">PDF y Excel</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Right form panel ── -->
+<div class="r-panel">
+  <div class="form-wrap">
+
+    <h2>Bienvenido de vuelta</h2>
+    <p class="subtitle">Ingresa tus credenciales para acceder al sistema</p>
+
+    {% for error in form.non_field_errors %}
+      {% if 'PENDIENTE|' in error %}
+      <div class="pending-banner">
+        <i class="bi bi-hourglass-split" style="flex-shrink:0;margin-top:1px;"></i>
+        <div><strong>Cuenta pendiente de aprobación.</strong><br>{{ error|slice:"10:" }}</div>
+      </div>
+      {% else %}
+      <div class="error-banner">
+        <i class="bi bi-exclamation-circle-fill" style="flex-shrink:0;margin-top:1px;"></i>
+        <div>{{ error }}</div>
+      </div>
+      {% endif %}
+    {% endfor %}
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      <!-- Usuario -->
+      <div class="form-group">
+        <label for="id_username">Nombre de usuario</label>
+        <div class="input-icon-wrap">
+          <i class="bi bi-person i-icon"></i>
+          <input type="text" id="id_username" name="username"
+            value="{{ form.username.value|default:'' }}"
+            class="{% if form.username.errors %}is-invalid{% endif %}"
+            placeholder="Tu nombre de usuario"
+            autocomplete="username">
+        </div>
+        {% for e in form.username.errors %}<div class="error-text">{{ e }}</div>{% endfor %}
+      </div>
+
+      <!-- Contraseña -->
+      <div class="form-group">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <label for="id_password" style="margin:0;">Contraseña</label>
+        </div>
+        <div class="input-icon-wrap">
+          <i class="bi bi-lock i-icon"></i>
+          <input type="password" id="id_password" name="password"
+            class="{% if form.password.errors %}is-invalid{% endif %}"
+            placeholder="Tu contraseña"
+            autocomplete="current-password"
+            style="padding-right:44px;">
+          <button type="button"
+            onclick="togglePwd()"
+            style="position:absolute;right:12px;top:50%;transform:translateY(-50%);
+                   background:none;border:none;color:#94a3b8;cursor:pointer;font-size:1rem;padding:4px;"
+            title="Mostrar/ocultar contraseña">
+            <i class="bi bi-eye" id="pwd-eye"></i>
+          </button>
+        </div>
+        {% for e in form.password.errors %}<div class="error-text">{{ e }}</div>{% endfor %}
+      </div>
+
+      <button type="submit" class="btn-login">
+        <i class="bi bi-box-arrow-in-right"></i>
+        Iniciar sesión
+      </button>
+    </form>
+
+    <div class="footer-link">
+      ¿No tienes cuenta? <a href="{% url 'security:register' %}">Crear una cuenta</a>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function togglePwd() {
+  const input = document.getElementById('id_password');
+  const icon  = document.getElementById('pwd-eye');
+  if (input.type === 'password') {
+    input.type = 'text';
+    icon.className = 'bi bi-eye-slash';
+  } else {
+    input.type = 'password';
+    icon.className = 'bi bi-eye';
+  }
+}
+</script>
+</body>
+</html>

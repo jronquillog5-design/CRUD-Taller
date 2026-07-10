@@ -1,0 +1,165 @@
+{% extends 'billing/base.html' %}
+{% block title %}Proveedor{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-10">
+    <div class="card shadow-lg border-0" style="border-radius:16px; overflow:hidden;">
+
+      <!-- Header -->
+      <div class="card-header text-white d-flex justify-content-between align-items-center py-3"
+        style="background: linear-gradient(135deg, #4f8ef7, #3a5bd9);">
+        <div class="d-flex align-items-center gap-3">
+          <div class="bg-white bg-opacity-25 rounded p-2">🏭</div>
+          <div>
+            <h5 class="mb-0 fw-bold">Proveedor</h5>
+            <small class="opacity-75">Crear o editar un proveedor</small>
+          </div>
+        </div>
+        <div class="bg-white bg-opacity-25 rounded-circle p-2">📦</div>
+      </div>
+
+      <div class="card-body p-4" style="background:#f8faff;">
+        <form method="post">
+          {% csrf_token %}
+          <div class="row g-4">
+
+            <!-- Columna izquierda: avatar + estado -->
+            <div class="col-md-3">
+              <!-- Avatar -->
+              <div class="card border-0 shadow-sm mb-3" style="border-radius:12px;">
+                <div class="p-3 text-center"
+                  style="background:#eef3ff; min-height:160px; display:flex; align-items:center; justify-content:center; border:2px dashed #4f8ef7; border-radius:12px;">
+                  <div class="text-primary" style="font-size:4rem;">🏭</div>
+                </div>
+              </div>
+
+              <!-- Estado -->
+              <div class="card border-0 shadow-sm p-3" style="border-radius:12px; background:#f0f4ff;">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                  <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center"
+                    style="width:28px; height:28px; font-size:0.8rem;">✓</div>
+                  <div>
+                    <div class="fw-bold small">Proveedor activo</div>
+                    <small class="text-muted" style="font-size:0.7rem;">Disponible en el sistema</small>
+                  </div>
+                </div>
+                <div class="form-check form-switch mb-0">
+                  {{ form.is_active }}
+                </div>
+                {% for error in form.is_active.errors %}
+                <div class="text-danger small">{{ error }}</div>
+                {% endfor %}
+              </div>
+            </div>
+
+            <!-- Columna derecha: campos -->
+            <div class="col-md-9">
+              <div class="row g-3">
+
+                <!-- Nombre empresa -->
+                <div class="col-12">
+                  <label class="fw-bold mb-1">{{ form.name.label }}</label>
+                  <div class="input-group">
+                    <span class="input-group-text"
+                      style="border-radius:10px 0 0 10px; background:#eef3ff; border:1px solid #dde3f0;">🏭</span>
+                    <input type="text" name="name" id="id_name"
+                      value="{{ form.name.value|default:'' }}"
+                      class="form-control" placeholder="Nombre de la empresa"
+                      style="border-radius:0 10px 10px 0; border:1px solid #dde3f0;">
+                  </div>
+                  {% for error in form.name.errors %}
+                  <div class="text-danger small">{{ error }}</div>
+                  {% endfor %}
+                </div>
+
+                <!-- Contacto -->
+                <div class="col-md-6">
+                  <label class="fw-bold mb-1">{{ form.contact_name.label }}</label>
+                  <div class="input-group">
+                    <span class="input-group-text"
+                      style="border-radius:10px 0 0 10px; background:#eef3ff; border:1px solid #dde3f0;">👤</span>
+                    <input type="text" name="contact_name" id="id_contact_name"
+                      value="{{ form.contact_name.value|default:'' }}"
+                      class="form-control" placeholder="Nombre del contacto"
+                      style="border-radius:0 10px 10px 0; border:1px solid #dde3f0;">
+                  </div>
+                  {% for error in form.contact_name.errors %}
+                  <div class="text-danger small">{{ error }}</div>
+                  {% endfor %}
+                </div>
+
+                <!-- Teléfono -->
+                <div class="col-md-6">
+                  <label class="fw-bold mb-1">{{ form.phone.label }}</label>
+                  <div class="input-group">
+                    <span class="input-group-text"
+                      style="border-radius:10px 0 0 10px; background:#eef3ff; border:1px solid #dde3f0;">📞</span>
+                    <input type="text" name="phone" id="id_phone"
+                      value="{{ form.phone.value|default:'' }}"
+                      class="form-control" placeholder="Ej. 0991234567"
+                      style="border-radius:0 10px 10px 0; border:1px solid #dde3f0;">
+                  </div>
+                  {% for error in form.phone.errors %}
+                  <div class="text-danger small">{{ error }}</div>
+                  {% endfor %}
+                </div>
+
+                <!-- Email -->
+                <div class="col-12">
+                  <label class="fw-bold mb-1">{{ form.email.label }}</label>
+                  <div class="input-group">
+                    <span class="input-group-text"
+                      style="border-radius:10px 0 0 10px; background:#eef3ff; border:1px solid #dde3f0;">✉️</span>
+                    <input type="email" name="email" id="id_email"
+                      value="{{ form.email.value|default:'' }}"
+                      class="form-control" placeholder="correo@empresa.com"
+                      style="border-radius:0 10px 10px 0; border:1px solid #dde3f0;">
+                  </div>
+                  {% for error in form.email.errors %}
+                  <div class="text-danger small">{{ error }}</div>
+                  {% endfor %}
+                </div>
+
+                <!-- Dirección -->
+                <div class="col-12">
+                  <label class="fw-bold mb-1">{{ form.address.label }}</label>
+                  <div class="input-group">
+                    <span class="input-group-text align-items-start pt-2"
+                      style="border-radius:10px 0 0 10px; background:#eef3ff; border:1px solid #dde3f0;">📍</span>
+                    <textarea name="address" id="id_address" class="form-control"
+                      placeholder="Dirección del proveedor..."
+                      style="border-radius:0 10px 10px 0; border:1px solid #dde3f0; min-height:100px;">{{ form.address.value|default:'' }}</textarea>
+                  </div>
+                  {% for error in form.address.errors %}
+                  <div class="text-danger small">{{ error }}</div>
+                  {% endfor %}
+                </div>
+
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Botones -->
+          <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary px-4"
+              style="border-radius:10px; background: linear-gradient(135deg, #4f8ef7, #3a5bd9); border:none;">
+              🏭 Guardar proveedor
+            </button>
+            <a href="{% url 'billing:supplier_list' %}" class="btn btn-outline-secondary px-4"
+              style="border-radius:10px;">
+              ✕ Cancelar
+            </a>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  #id_is_active { font-size: 1.5rem; }
+</style>
+
+{% endblock %}
